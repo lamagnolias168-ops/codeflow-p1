@@ -8,9 +8,11 @@ import { NextResponse } from "next/server";
 //   Vercel → Settings → Environment Variables → RECRAFT_API_KEY = <tu key>
 //   (opcional) RECRAFT_API_URL para sobrescribir el endpoint.
 
+// Endpoint dedicado a vector (SVG nativo), modelo V4.1 vector — verificado vs doc oficial 2026
 const RECRAFT_URL =
   process.env.RECRAFT_API_URL ||
-  "https://external.api.recraft.ai/v1/images/generations";
+  "https://external.api.recraft.ai/v1/images/generations/vector";
+const RECRAFT_MODEL = process.env.RECRAFT_MODEL || "recraftv4_1_vector";
 
 export async function POST(request) {
   const body = await request.json().catch(() => ({}));
