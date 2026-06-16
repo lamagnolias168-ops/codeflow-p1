@@ -559,9 +559,6 @@ export default function ScrollExperience() {
           <Link href="/pipeline/entrada" className="btn-glow">
             Iniciar mi pipeline →
           </Link>
-          <a href="#stage-0" className="btn-ghost">
-            Ver cómo funciona
-          </a>
         </div>
 
         <div className="absolute bottom-10 flex animate-bounce flex-col items-center text-slate-500">
@@ -572,13 +569,6 @@ export default function ScrollExperience() {
 
       {/* estadísticas en la portada */}
       <StatsBand />
-
-      {/* stages */}
-      {STEPS.map((s, i) => (
-        <Stage key={s.slug} step={s} reverse={i % 2 === 1} id={i === 0 ? "stage-0" : undefined}>
-          {sims[i]}
-        </Stage>
-      ))}
 
       {/* final CTA */}
       <section className="flex min-h-[70vh] flex-col items-center justify-center px-6 text-center">
