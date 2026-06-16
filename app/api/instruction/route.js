@@ -1,0 +1,112 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { NextResponse } from "next/server";
+import refs from "../../_lib/references.json";
+
+// PASO 2 — Claude arma el prompt de diseño + inyecta la biblioteca ultra-realista.
+// Sin key → prompt construido localmente. Con key → Claude lo redacta.
+// En AMBOS casos se le agrega el "realism layer" de references.json para que
+// Recraft genere fotos realistas, no render genérico.
+
+const PROMPT_MODEL = process.env.PROMPT_MODEL || "claude-sonnet-4-6";
+
+function stripAccents(s = "") {
+  return s.normalize("NFD").replace(/[̀-ͯ]/g, "");
+}
+
+// Capa de realismo: textura del acabado + cámara/luz/lente + escena de casco
+function realismLayer(brief = {}) {
+  const cats = {};
+  (refs.ultra_realistic_modifiers || []).forEach((c) => {
+    cats[c.categoria] = c.modificadores || [];
+  });
+  const pick = (arr, n) => (arr || []).slice(0, n);
+
+  const acabadoKey = Object.keys(refs.finish_textures || {}).find(
+    (k) => stripAccents(k).toLowerCase() === stripAccents(brief.acabado || "").toLowerCase()
+  );
+  const texture = acabadoKey ? refs.finish_textures[acabadoKey] : "";
+
+  const scenes = refs.helmet_scene_presets || [];
+  const scene = scenes[0]?.prompt_fragment || "";
+
+  const mods = [
+    ...pick(cats.camara, 1),
+    ...pick(cats.iluminacion, 2),
+    ...pick(cats.lente, 1),
+    ...pick(cats.postproduccion, 1),
+  ];
+
+  return [
+    texture && `Textura: ${texture}.`,
+    scene && `Escena: ${scene}.`,
+    mods.length && `Estilo fotográfico: ${mods.join(", ")}.`,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
+function localPrompt(brief = {}) {
+  const focus =
+    brief.focus === "ventas"
+      ? "maximizar conversión a venta"
+      : brief.focus === "branding"
+      ? "reforzar identidad de marca"
+      : "lanzamiento de producto";
+  return `Diseño de casco para ${brief.brand || "[marca]"} — ${
+    brief.product || "casco custom"
+  }.
+Objetivo: ${focus}.
+Mood: ${brief.vibe || "premium, contemporáneo"}.
+Canal: ${brief.channel || "Instagram"}.`;
+}
+
+export async function POST(request) {
+  const body = await request.json().catch(() => ({}));
+  const brief = body.brief || {};
+  const realism = realismLayer(brief);
+
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) {
+    const prompt = `${localPrompt(brief)}\n\n${realism}`.trim();
+    return NextResponse.json({ mode: "simulated", prompt });
+  }
+
+  try {
+    const client = new Anthropic({ apiKey });
+    const response = await client.messages.create({
+      model: PROMPT_MODEL,
+      max_tokens: 1024,
+      system:
+        "Sos un director de arte especializado en cascos de moto. Convertí el brief en un prompt de diseño claro para un generador de imágenes (Recraft V3). Sé específico en composición, paleta, tipografía y mood. IMPORTANTE: integrá la 'capa de realismo' que te paso para que la imagen parezca una foto real de redes sociales, no un render. Devolvé SOLO el prompt final en inglés, sin preámbulo. Máximo 10 líneas.",
+      messages: [
+        {
+          role: "user",
+          content: `Brief del cliente:
+Marca: ${brief.brand || "—"}
+Producto: ${brief.product || "—"}
+Tipo de casco: ${brief.tipoCasco || "—"}
+Acabado: ${brief.acabado || "—"}
+Estilo: ${brief.estilo || "—"}
+Paleta: ${brief.paleta || "—"}
+Canal: ${brief.channel || "—"}
+
+Capa de realismo (integrala al prompt):
+${realism}
+
+Generá el prompt final para Recraft.`,
+        },
+      ],
+    });
+
+    const prompt = response.content
+      .filter((b) => b.type === "text")
+      .map((b) => b.text)
+      .join("")
+      .trim();
+
+    return NextResponse.json({ mode: "live", prompt });
+  } catch (err) {
+    const prompt = `${localPrompt(brief)}\n\n${realism}`.trim();
+    return NextResponse.json({ mode: "error", error: String(err?.message || err), prompt }, { status: 200 });
+  }
+}

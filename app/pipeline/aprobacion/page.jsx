@@ -1,0 +1,181 @@
+"use client";
+
+import { useState } from "react";
+import StepShell from "../../_components/StepShell";
+import { getStep } from "../../_lib/steps";
+import { useJob } from "../../_lib/useJob";
+import { getDesigns, designSvg } from "../../_lib/mocks";
+
+const step = getStep("aprobacion");
+
+const FEEDBACK_CHIPS = [
+  "Más oscuro",
+  "Más claro",
+  "Logo más grande",
+  "Más minimalista",
+  "Más agresivo",
+  "Más colores",
+  "Menos colores",
+  "Acabado más metálico",
+  "Más contraste",
+  "Composición más centrada",
+];
+
+export default function Aprobacion() {
+  const { job, update, ready } = useJob();
+  const [selected, setSelected] = useState(null);
+  const [chips, setChips] = useState([]);
+  const [text, setText] = useState("");
+  const [regenerating, setRegenerating] = useState(false);
+  const [refined, setRefined] = useState(null); // {url} o null
+  const [round, setRound] = useState(0);
+
+  if (!ready) return null;
+  const designs = getDesigns(job);
+
+  function toggleChip(c) {
+    setChips((arr) => (arr.includes(c) ? arr.filter((x) => x !== c) : [...arr, c]));
+  }
+
+  async function regenerate() {
+    setRegenerating(true);
+    const ajustes = [...chips, text].filter(Boolean).join(", ");
+    const basePrompt = job.prompt || "";
+    try {
+      const r = await fetch("/api/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: `${basePrompt}\nAjustes solicitados: ${ajustes}` }),
+      });
+      const d = await r.json();
+      const url = d?.variants?.find((v) => v.url)?.url || null;
+      setRefined({ url, live: d.mode === "live" });
+    } catch (e) {
+      setRefined({ url: null, live: false });
+    }
+    setRound((n) => n + 1);
+    setRegenerating(false);
+  }
+
+  function approve() {
+    update({
+      selectedDesign: selected,
+      finalImage: refined?.url || job.designUrls?.[selected] || null,
+      feedback: [...chips, text].filter(Boolean),
+    });
+  }
+
+  const baseImg = (id) =>
+    job.designUrls?.[id] ? (
+      <img src={job.designUrls[id]} alt={`Variante ${id + 1}`} className="w-full rounded-xl" />
+    ) : (
+      <div className="overflow-hidden rounded-xl" dangerouslySetInnerHTML={{ __html: designSvg(designs[id]) }} />
+    );
+
+  // ----- ETAPA A: elegir base -----
+  if (selected === null) {
+    return (
+      <StepShell step={step} nextHref="/pipeline/escena" nextDisabled backHref="/pipeline/diseno">
+        <p className="mb-6 text-center text-sm text-slate-400">
+          La IA propone, vos decidís. Elegí la base que más te gusta — después la refinamos.
+        </p>
+        <div className="grid gap-5 sm:grid-cols-2">
+          {designs.map((d) => (
+            <button key={d.id} onClick={() => setSelected(d.id)}
+              className="glass glass-hover overflow-hidden p-3 text-left">
+              {baseImg(d.id)}
+              <div className="flex items-center justify-between px-2 py-3">
+                <span className="text-sm font-semibold text-white">Variante {d.id + 1} · {d.name}</span>
+                <span className="text-xs text-slate-500">Elegir →</span>
+              </div>
+            </button>
+          ))}
+        </div>
+      </StepShell>
+    );
+  }
+
+  // ----- ETAPA B: feedback loop -----
+  return (
+    <StepShell
+      step={step}
+      nextHref="/pipeline/escena"
+      nextDisabled={false}
+      nextLabel="Aprobar imagen final"
+      onNext={approve}
+      backHref="/pipeline/diseno"
+    >
+      <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
+        {/* imagen (base o refinada) */}
+        <div className="glass-strong p-3">
+          <div className="relative">
+            {regenerating ? (
+              <div className="flex aspect-square items-center justify-center rounded-xl bg-black/40">
+                <div className="text-center">
+                  <div className="mx-auto mb-3 h-12 w-12 rounded-full border-2 border-white/10 animate-spin-slow"
+                    style={{ borderTopColor: step.accent, borderRightColor: step.accent }} />
+                  <p className="font-mono text-xs text-sky-300">Recraft regenerando…</p>
+                </div>
+              </div>
+            ) : refined ? (
+              refined.url ? (
+                <img src={refined.url} alt="Refinada" className="w-full rounded-xl" />
+              ) : (
+                <div>
+                  {baseImg(selected)}
+                  <p className="mt-2 rounded-lg bg-amber-400/10 px-3 py-2 text-center text-xs text-amber-300">
+                    Modo demo — con RECRAFT_API_KEY la imagen se regenera de verdad con tus ajustes
+                  </p>
+                </div>
+              )
+            ) : (
+              baseImg(selected)
+            )}
+          </div>
+          <div className="flex items-center justify-between px-2 py-3">
+            <span className="text-sm font-semibold text-white">
+              {refined ? `Versión refinada (ronda ${round})` : `Base · Variante ${selected + 1}`}
+            </span>
+            <button onClick={() => setSelected(null)} className="text-xs text-slate-500 hover:text-slate-300">
+              ← cambiar base
+            </button>
+          </div>
+        </div>
+
+        {/* formulario de feedback */}
+        <div className="glass p-5">
+          <p className="label-mono mb-3">¿Qué ajustás?</p>
+          <div className="mb-4 flex flex-wrap gap-2">
+            {FEEDBACK_CHIPS.map((c) => (
+              <button key={c} onClick={() => toggleChip(c)}
+                className={`rounded-lg border px-3 py-1.5 text-xs transition ${
+                  chips.includes(c)
+                    ? "border-sky-400/70 bg-sky-400/10 text-sky-200"
+                    : "border-white/10 bg-white/[0.03] text-slate-300 hover:border-white/25"
+                }`}>
+                {c}
+              </button>
+            ))}
+          </div>
+          <textarea
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Ajustes en tus palabras… (ej. que el visor sea espejado)"
+            rows={3}
+            className="mb-4 w-full resize-none rounded-xl border border-white/10 bg-white/[0.04] px-4 py-3 text-sm text-white outline-none transition focus:border-sky-400/60 focus:bg-white/[0.06]"
+          />
+          <button
+            onClick={regenerate}
+            disabled={regenerating || (chips.length === 0 && !text.trim())}
+            className={`btn-glow w-full ${regenerating || (chips.length === 0 && !text.trim()) ? "opacity-40" : ""}`}
+          >
+            {regenerating ? "Regenerando…" : "🔄 Regenerar con ajustes"}
+          </button>
+          <p className="mt-3 text-center text-xs text-slate-500">
+            Cuando estés conforme, tocá "Aprobar imagen final" abajo.
+          </p>
+        </div>
+      </div>
+    </StepShell>
+  );
+}

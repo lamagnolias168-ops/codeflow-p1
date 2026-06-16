@@ -1,0 +1,280 @@
+{
+  "meta": {
+    "proyecto": "Codeflow AI / P1",
+    "dominio": "Diseno de cascos de moto custom",
+    "uso": "Biblioteca de estilos que se inyecta en prompts de Recraft V3 / Higgsfield para generar imagenes ultra realistas y posts de redes sociales que parezcan fotos reales, no render generico de IA",
+    "version": "1.0.0",
+    "idioma_prompts": "ingles",
+    "idioma_descripciones": "espanol"
+  },
+  "ultra_realistic_modifiers": [
+    {
+      "categoria": "camara",
+      "modificadores": [
+        "shot on iPhone 15 Pro",
+        "shot on Sony A7 IV",
+        "shot on Canon EOS R5",
+        "shot on Fujifilm X-T5",
+        "candid smartphone photo",
+        "DSLR full-frame capture",
+        "RAW unedited look"
+      ]
+    },
+    {
+      "categoria": "iluminacion",
+      "modificadores": [
+        "natural lighting",
+        "golden hour",
+        "soft window light",
+        "studio softbox lighting",
+        "dramatic rim lighting",
+        "overcast diffused light",
+        "neon reflections at night",
+        "backlit silhouette"
+      ]
+    },
+    {
+      "categoria": "lente",
+      "modificadores": [
+        "85mm lens",
+        "50mm prime lens",
+        "35mm street lens",
+        "shallow depth of field",
+        "f/1.8 bokeh",
+        "macro lens detail",
+        "wide-angle 24mm perspective"
+      ]
+    },
+    {
+      "categoria": "postproduccion",
+      "modificadores": [
+        "photorealistic",
+        "8k resolution",
+        "high dynamic range",
+        "color graded cinematic",
+        "subtle film grain",
+        "Kodak Portra 400 film stock",
+        "no oversaturation natural colors",
+        "lifelike skin and material tones"
+      ]
+    },
+    {
+      "categoria": "textura",
+      "modificadores": [
+        "fine surface micro-detail",
+        "realistic specular highlights",
+        "visible material grain",
+        "accurate reflections and fingerprints",
+        "tactile paint texture",
+        "true-to-life clear coat sheen",
+        "subtle dust and wear realism"
+      ]
+    }
+  ],
+  "social_post_styles": [
+    {
+      "nombre": "Producto en mano",
+      "plataforma": "Instagram",
+      "descripcion": "Mano sosteniendo el casco frente a un fondo desenfocado; transmite tangibilidad y escala humana.",
+      "prompt_template": "photorealistic close-up of a hand holding a {producto} motorcycle helmet, {marca} branding visible, {mood} mood, shallow depth of field, natural lighting, shot on iPhone 15 Pro, blurred urban background, 8k",
+      "ejemplo_caption": "Lo disenas, lo tocas, lo vives. Cada curva pensada para vos."
+    },
+    {
+      "nombre": "Flat lay",
+      "plataforma": "Instagram",
+      "descripcion": "Vista cenital del casco rodeado de accesorios (guantes, llaves, gafas) sobre superficie texturizada.",
+      "prompt_template": "top-down flat lay photo of a {producto} motorcycle helmet surrounded by riding gloves, sunglasses and keys on a {mood} textured surface, {marca} logo, soft window light, 50mm lens, photorealistic, color graded cinematic",
+      "ejemplo_caption": "El kit completo del rider que no se conforma con lo generico."
+    },
+    {
+      "nombre": "Lifestyle en uso",
+      "plataforma": "Reels",
+      "descripcion": "Rider real usando el casco en contexto cotidiano (cafe, calle); foco en la persona y el estilo de vida.",
+      "prompt_template": "candid lifestyle photo of a rider wearing a {producto} {marca} motorcycle helmet, standing by their bike in a {mood} city scene, golden hour, 35mm street lens, shallow depth of field, photorealistic, subtle film grain",
+      "ejemplo_caption": "No es solo proteccion. Es como te ve el mundo cuando llegas."
+    },
+    {
+      "nombre": "Detalle macro",
+      "plataforma": "Instagram",
+      "descripcion": "Primer plano extremo del acabado, costuras o ventilacion; muestra calidad de fabricacion.",
+      "prompt_template": "extreme macro photo of the {producto} finish on a {marca} motorcycle helmet, showing paint texture and clear coat sheen, {mood} lighting, macro lens detail, realistic specular highlights, 8k, photorealistic",
+      "ejemplo_caption": "Mira de cerca. Ahi esta la diferencia entre un casco y EL casco."
+    },
+    {
+      "nombre": "Antes / Despues",
+      "plataforma": "Reels",
+      "descripcion": "Comparativa lado a lado del casco base vs. el casco custom terminado; ideal para mostrar el proceso de diseno.",
+      "prompt_template": "split-screen before and after of a plain helmet on the left and a custom-painted {producto} {marca} helmet on the right, {mood} studio softbox lighting, photorealistic, high dynamic range, 8k",
+      "ejemplo_caption": "De fabrica a obra de arte. Asi se ve el upgrade."
+    },
+    {
+      "nombre": "Unboxing",
+      "plataforma": "TikTok",
+      "descripcion": "Manos abriendo la caja y revelando el casco; genera anticipacion y deseo.",
+      "prompt_template": "first-person unboxing photo of hands opening a premium box revealing a {producto} {marca} motorcycle helmet, tissue paper and packaging, {mood} mood, soft natural lighting, shot on iPhone 15 Pro, photorealistic, shallow depth of field",
+      "ejemplo_caption": "Ese momento en que abres la caja y sabes que valio cada peso."
+    },
+    {
+      "nombre": "En moto rodando",
+      "plataforma": "Reels",
+      "descripcion": "Casco en accion sobre la moto en movimiento; transmite velocidad y libertad.",
+      "prompt_template": "dynamic action shot of a rider wearing a {producto} {marca} helmet riding a motorcycle on an open road, motion blur background, {mood} atmosphere, golden hour, wide-angle 24mm perspective, photorealistic, cinematic color grade",
+      "ejemplo_caption": "El camino es tuyo. El casco tambien deberia serlo."
+    },
+    {
+      "nombre": "Exhibicion de coleccion",
+      "plataforma": "Instagram",
+      "descripcion": "Varios cascos alineados mostrando la gama de disenos o acabados disponibles.",
+      "prompt_template": "studio photo of a collection of {producto} {marca} motorcycle helmets lined up in a row showing different finishes, {mood} mood, studio softbox lighting, dramatic rim lighting, photorealistic, 8k, high dynamic range",
+      "ejemplo_caption": "Una linea. Mil personalidades. Cual sos vos?"
+    }
+  ],
+  "helmet_scene_presets": [
+    {
+      "nombre": "Garage / Taller",
+      "ambiente": "Taller mecanico con herramientas, repuestos y motos al fondo desenfocado.",
+      "iluminacion": "Luz calida de lamparas de trabajo con sombras marcadas.",
+      "angulo": "Tres cuartos a la altura del casco sobre una mesa de trabajo.",
+      "prompt_fragment": "motorcycle helmet on a workbench in a mechanic's garage, tools and bike parts blurred in background, warm work-lamp lighting, three-quarter angle, photorealistic, shallow depth of field"
+    },
+    {
+      "nombre": "Pista de carreras",
+      "ambiente": "Paddock o pit lane de un circuito de carreras.",
+      "iluminacion": "Luz diurna brillante con reflejos del asfalto.",
+      "angulo": "Angulo bajo heroico para dar protagonismo.",
+      "prompt_fragment": "motorcycle helmet on the pit lane of a racetrack, paddock and barriers in background, bright daylight with asphalt reflections, low heroic angle, photorealistic, 8k"
+    },
+    {
+      "nombre": "Estudio fondo negro",
+      "ambiente": "Set de estudio profesional con fondo negro infinito.",
+      "iluminacion": "Softbox lateral y luz de borde para definir contornos.",
+      "angulo": "Frontal ligeramente elevado, casco flotando sobre soporte invisible.",
+      "prompt_fragment": "motorcycle helmet on seamless black studio background, side softbox and dramatic rim lighting, slightly elevated frontal angle, realistic specular highlights, photorealistic, high dynamic range"
+    },
+    {
+      "nombre": "Calle urbana",
+      "ambiente": "Acera de ciudad con grafiti, ladrillo o vidrio reflejante.",
+      "iluminacion": "Luz natural difusa de dia nublado o neon de noche.",
+      "angulo": "Nivel de ojos con la calle como contexto.",
+      "prompt_fragment": "motorcycle helmet resting on a city curb with graffiti wall background, diffused overcast light, eye-level angle, 35mm street lens, photorealistic, subtle film grain"
+    },
+    {
+      "nombre": "Montana off-road",
+      "ambiente": "Sendero de tierra en montana con polvo y vegetacion.",
+      "iluminacion": "Sol natural con polvo en suspension iluminado.",
+      "angulo": "Angulo dinamico bajo con la montana de fondo.",
+      "prompt_fragment": "off-road motorcycle helmet on a mountain dirt trail, dust particles in the air, natural backlit sunlight, low dynamic angle, wide-angle perspective, photorealistic, 8k"
+    },
+    {
+      "nombre": "Vitrina de tienda",
+      "ambiente": "Display retail premium con iluminacion de exhibidor.",
+      "iluminacion": "Luces puntuales LED y reflejos de vidrio limpio.",
+      "angulo": "Frontal a la altura de la vitrina con bokeh de fondo.",
+      "prompt_fragment": "motorcycle helmet displayed on a premium retail shelf, LED spotlights and clean glass reflections, frontal angle, shallow depth of field bokeh, photorealistic, color graded cinematic"
+    },
+    {
+      "nombre": "Sobre la moto",
+      "ambiente": "Casco apoyado sobre el tanque o el espejo de una moto real.",
+      "iluminacion": "Hora dorada con reflejos calidos en la pintura.",
+      "angulo": "Tres cuartos cercano con la moto desenfocada.",
+      "prompt_fragment": "motorcycle helmet resting on the fuel tank of a motorcycle, golden hour warm reflections on paint, close three-quarter angle, shallow depth of field, photorealistic, 85mm lens"
+    },
+    {
+      "nombre": "Primer plano del acabado",
+      "ambiente": "Encuadre cerrado sobre la superficie del casco sin contexto.",
+      "iluminacion": "Luz controlada de estudio para resaltar la textura.",
+      "angulo": "Macro casi tangente a la superficie.",
+      "prompt_fragment": "extreme close-up of the helmet shell surface showing finish texture and reflections, controlled studio lighting, near-tangent macro angle, fine surface micro-detail, realistic specular highlights, photorealistic, 8k"
+    }
+  ],
+  "finish_textures": {
+    "Mate": "matte finish with no glare, soft light-absorbing surface, velvety even texture, subtle diffuse reflections, fingerprint-resistant look, photorealistic flat coat",
+    "Brillante": "high-gloss glossy finish with mirror-like clear coat, sharp specular highlights, deep wet-look reflections, vivid color depth, photorealistic showroom shine",
+    "Metalico": "metallic flake paint with fine sparkle particles catching the light, shifting reflective tone, glossy clear coat over metallic base, photorealistic automotive metallic finish",
+    "Fibra de carbono": "real carbon fiber weave texture with visible twill pattern, glossy resin coat over woven fibers, directional reflections following the weave, photorealistic carbon composite surface",
+    "Cromado": "chrome plated mirror finish reflecting the entire surrounding environment, liquid metal look, bright distorted reflections, ultra-reflective polished metal, photorealistic chrome"
+  },
+  "caption_hooks": [
+    "Tu casco dice quien sos antes de que abras la boca.",
+    "Dejaste de ser uno mas en la calle.",
+    "Disenado por vos. Imposible de copiar.",
+    "Esto no se compra en cualquier tienda.",
+    "El detalle que todos te van a preguntar.",
+    "Seguridad que tambien se ve increible.",
+    "De tu cabeza a tu casco: tu idea hecha realidad.",
+    "Cuando el casco combina con tu actitud.",
+    "Unico. Como vos sobre la moto.",
+    "La diferencia entre andar y llegar con estilo.",
+    "Cada detalle pensado para que gires cabezas.",
+    "No es vanidad, es identidad sobre dos ruedas.",
+    "El upgrade que tu moto estaba esperando.",
+    "Listo para que te lo pidan prestado (no lo prestes).",
+    "Asi se ve cuando el diseno es tuyo de verdad."
+  ],
+  "hashtag_sets": {
+    "racing": [
+      "#motoracing",
+      "#racehelmet",
+      "#trackday",
+      "#motogp",
+      "#superbike",
+      "#racelife",
+      "#circuito",
+      "#velocidad",
+      "#motorsport",
+      "#ridefast",
+      "#pitlane",
+      "#cascoracing",
+      "#twowheels",
+      "#speedlife"
+    ],
+    "custom": [
+      "#customhelmet",
+      "#cascocustom",
+      "#helmetdesign",
+      "#airbrush",
+      "#paintwork",
+      "#custompaint",
+      "#handmade",
+      "#unicodiseno",
+      "#cascopersonalizado",
+      "#designyourown",
+      "#oneofakind",
+      "#artonhelmet",
+      "#customlife",
+      "#hechoamano"
+    ],
+    "offroad": [
+      "#offroad",
+      "#enduro",
+      "#motocross",
+      "#mxlife",
+      "#dirtbike",
+      "#adventureriding",
+      "#trailriding",
+      "#cascooffroad",
+      "#mtb",
+      "#advrider",
+      "#dualsport",
+      "#ridedirty",
+      "#mountainride",
+      "#offroadlife"
+    ],
+    "lifestyle": [
+      "#motolife",
+      "#riderstyle",
+      "#bikerlife",
+      "#twowheelslife",
+      "#motovlog",
+      "#ridemore",
+      "#motostyle",
+      "#cascodemoto",
+      "#instamoto",
+      "#bikersofinstagram",
+      "#motopasion",
+      "#riderlifestyle",
+      "#vidaenmoto",
+      "#dailyride"
+    ]
+  }
+}
