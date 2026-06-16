@@ -15,11 +15,12 @@ const DEMO = {
 };
 
 /* ---------- generic stage wrapper ---------- */
-function Stage({ step, children, reverse }) {
+function Stage({ step, children, reverse, id }) {
   const [ref, inView] = useInView();
   return (
     <section
       ref={ref}
+      id={id}
       className="relative flex min-h-screen items-center py-20"
     >
       <div
@@ -453,22 +454,65 @@ export default function ScrollExperience() {
           </Link>
         </nav>
 
-        <span className="chip mb-6 animate-fade-up">Producción visual con IA</span>
-        <h1 className="max-w-4xl animate-fade-up text-5xl font-extrabold leading-[1.05] tracking-tight md:text-7xl">
-          De una idea a{" "}
+        {/* visual flotante: casco de vidrio */}
+        <div className="pointer-events-none absolute top-1/2 -z-0 -translate-y-1/2 opacity-60">
+          <div className="relative h-[460px] w-[460px]">
+            <div className="absolute inset-0 rounded-full border border-white/10 bg-white/[0.03] backdrop-blur-3xl animate-glow-pulse" />
+            <div className="absolute inset-10 rounded-full border border-white/10 bg-gradient-to-br from-glow-blue/15 to-transparent animate-float" />
+            <div className="absolute inset-24 rounded-full border border-sky-400/20 bg-glow-sky/10 blur-xl" />
+            <div className="absolute inset-0 flex items-center justify-center text-[120px] opacity-30">
+              🪖
+            </div>
+          </div>
+        </div>
+
+        <span className="chip relative z-10 mb-6 animate-fade-up">
+          Diseño de cascos con IA · de la idea al 3D
+        </span>
+        <h1 className="relative z-10 max-w-4xl animate-fade-up text-5xl font-extrabold leading-[1.05] tracking-tight md:text-7xl">
+          Diseñá el casco perfecto,{" "}
           <span className="bg-gradient-to-r from-glow-blue via-glow-sky to-glow-cyan bg-clip-text text-transparent">
-            contenido cinematográfico
+            de la idea al 3D
           </span>
         </h1>
-        <p className="mt-6 max-w-xl animate-fade-up text-lg text-slate-400">
-          Bajá y mirá el pipeline completo ejecutándose, paso a paso, como si lo
-          estuviéramos haciendo ahora mismo.
+        <p className="relative z-10 mt-6 max-w-xl animate-fade-up text-lg text-slate-300">
+          Contanos quién sos y la IA te lleva paso a paso: brief → diseño →
+          ajustes → render → video → modelo 3D. Empezá eligiendo tu perfil.
         </p>
-        <div className="mt-10 flex animate-fade-up gap-4">
+
+        {/* selección de persona — mismo mecanismo del wizard */}
+        <div className="relative z-10 mt-9 w-full max-w-2xl animate-fade-up">
+          <p className="label-mono mb-3">Empezá según quién sos</p>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[
+              { id: "taller", label: "Dueño de taller", icon: "🏍️" },
+              { id: "disenador", label: "Diseñador", icon: "🎨" },
+              { id: "rider", label: "Rider / Piloto", icon: "🪖" },
+              { id: "marca", label: "Marca de cascos", icon: "🏁" },
+            ].map((p) => (
+              <Link
+                key={p.id}
+                href={`/pipeline/entrada?persona=${p.id}`}
+                className="glass glass-hover flex flex-col items-center gap-2 p-4 text-center"
+              >
+                <span className="text-2xl">{p.icon}</span>
+                <span className="text-xs font-semibold text-slate-200">
+                  {p.label}
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        <div className="relative z-10 mt-8 flex animate-fade-up items-center gap-4">
           <Link href="/pipeline/entrada" className="btn-glow">
             Iniciar mi pipeline →
           </Link>
+          <a href="#stage-0" className="btn-ghost">
+            Ver cómo funciona
+          </a>
         </div>
+
         <div className="absolute bottom-10 flex animate-bounce flex-col items-center text-slate-500">
           <span className="text-xs uppercase tracking-widest">Scroll</span>
           <span className="text-xl">↓</span>
@@ -477,7 +521,7 @@ export default function ScrollExperience() {
 
       {/* stages */}
       {STEPS.map((s, i) => (
-        <Stage key={s.slug} step={s} reverse={i % 2 === 1}>
+        <Stage key={s.slug} step={s} reverse={i % 2 === 1} id={i === 0 ? "stage-0" : undefined}>
           {sims[i]}
         </Stage>
       ))}

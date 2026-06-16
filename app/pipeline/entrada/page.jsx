@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import StepShell from "../../_components/StepShell";
 import { getStep } from "../../_lib/steps";
@@ -152,6 +152,12 @@ export default function Entrada() {
   const [brand, setBrand] = useState("");
   const [answers, setAnswers] = useState({});
   const [draft, setDraft] = useState("");
+
+  // Preselección de persona desde la landing (?persona=taller)
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search).get("persona");
+    if (p && FLOWS[p]) setPersona(p);
+  }, []);
 
   if (!ready) return null;
 
