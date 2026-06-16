@@ -1,8 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 
 export default function StepShell({ step, children, onNext, nextHref, nextLabel = "Continuar", nextDisabled, backHref }) {
+  const router = useRouter();
+
+  function handleNext() {
+    if (nextDisabled) return;
+    if (onNext) onNext(); // guarda en el job ANTES de navegar
+    if (nextHref) router.push(nextHref);
+  }
+
   return (
     <div className="animate-fade-up">
       <div className="mb-8 text-center">
@@ -30,22 +39,13 @@ export default function StepShell({ step, children, onNext, nextHref, nextLabel 
         ) : (
           <span />
         )}
-        {nextHref ? (
-          <Link
-            href={nextHref}
-            className={`btn-glow ${nextDisabled ? "pointer-events-none opacity-40" : ""}`}
-          >
-            {nextLabel} →
-          </Link>
-        ) : (
-          <button
-            onClick={onNext}
-            disabled={nextDisabled}
-            className={`btn-glow ${nextDisabled ? "cursor-not-allowed opacity-40" : ""}`}
-          >
-            {nextLabel} →
-          </button>
-        )}
+        <button
+          onClick={handleNext}
+          disabled={nextDisabled}
+          className={`btn-glow ${nextDisabled ? "cursor-not-allowed opacity-40" : ""}`}
+        >
+          {nextLabel} →
+        </button>
       </div>
     </div>
   );

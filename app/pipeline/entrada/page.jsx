@@ -100,7 +100,7 @@ export default function Entrada() {
       interview: qa,
       startedAt: Date.now(),
     });
-    router.push("/pipeline/referencia");
+    router.push("/pipeline/instruccion");
   }
 
   if (!ready) return null;
