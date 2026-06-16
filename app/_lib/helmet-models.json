@@ -1,0 +1,53 @@
+{
+  "meta": {
+    "uso": "Modelos base de casco predefinidos. Cada uno define forma, proporciones y superficies diseñables, para que la generación (Recraft) respete la geometría real del casco y no invente formas imposibles.",
+    "version": "1.0.0"
+  },
+  "models": [
+    {
+      "id": "integral",
+      "nombre": "Integral (Full-Face)",
+      "descripcion": "Casco cerrado de cara completa, máxima protección. La superficie más grande para diseñar.",
+      "proporciones": "Forma ovalada continua, mentonera prominente, visor amplio.",
+      "superficies_disenables": ["shell superior", "laterales", "mentonera", "spoiler trasero"],
+      "zonas_no_tocar": ["visor (transparente)", "ventilaciones", "mecanismo de visor"],
+      "prompt_base": "full-face integral motorcycle helmet, smooth continuous oval shell, prominent chin bar, wide clear visor, aerodynamic rear spoiler, three-quarter studio angle"
+    },
+    {
+      "id": "modular",
+      "nombre": "Modular (Flip-Up)",
+      "descripcion": "Casco con mentonera abatible. Línea de separación visible entre mentonera y casco.",
+      "proporciones": "Similar al integral pero con bisagra lateral y línea de apertura frontal.",
+      "superficies_disenables": ["shell superior", "laterales", "mentonera abatible"],
+      "zonas_no_tocar": ["bisagra", "botón de apertura", "visor"],
+      "prompt_base": "modular flip-up motorcycle helmet, visible hinge line between chin bar and shell, retractable sun visor, three-quarter angle"
+    },
+    {
+      "id": "jet",
+      "nombre": "Jet (Open-Face)",
+      "descripcion": "Casco abierto sin mentonera, estilo urbano/retro. Superficie superior y laterales.",
+      "proporciones": "Forma redondeada compacta, cubre cráneo y orejas, cara descubierta.",
+      "superficies_disenables": ["shell superior", "laterales", "nuca"],
+      "zonas_no_tocar": ["borde frontal", "visor burbuja si aplica"],
+      "prompt_base": "open-face jet motorcycle helmet, rounded compact shell, retro cafe-racer style, optional bubble visor, side profile angle"
+    },
+    {
+      "id": "offroad",
+      "nombre": "Off-Road / Motocross",
+      "descripcion": "Casco de cross con visera (peak) pronunciada y mentonera alargada, sin pantalla.",
+      "proporciones": "Mentonera angular extendida, visera/peak superior larga, aperturas grandes.",
+      "superficies_disenables": ["shell superior", "laterales", "mentonera angular", "peak/visera"],
+      "zonas_no_tocar": ["aperturas de ventilación", "tornillos del peak"],
+      "prompt_base": "off-road motocross motorcycle helmet, aggressive angular extended chin bar, long top peak visor, large vents, no face shield, dynamic three-quarter angle"
+    },
+    {
+      "id": "cross",
+      "nombre": "Cross / Enduro Híbrido",
+      "descripcion": "Híbrido enduro con peak y pantalla, para trail y aventura.",
+      "proporciones": "Mezcla de off-road (peak) con visor de integral.",
+      "superficies_disenables": ["shell superior", "laterales", "mentonera", "peak"],
+      "zonas_no_tocar": ["visor", "ventilaciones"],
+      "prompt_base": "adventure enduro motorcycle helmet, hybrid design with top peak and clear visor, rugged trail style, three-quarter angle"
+    }
+  ]
+}
