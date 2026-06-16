@@ -508,7 +508,7 @@ export default function ScrollExperience() {
         {/* visual flotante: casco de vidrio */}
         <div className="pointer-events-none absolute top-1/2 -z-0 -translate-y-1/2 opacity-60">
           <div className="relative h-[460px] w-[460px]">
-            <div className="absolute inset-0 rounded-full border border-white/10 bg-white/[0.03] backdrop-blur-3xl animate-glow-pulse" />
+            <div className="absolute inset-0 rounded-full border border-white/10 bg-white/[0.03] animate-glow-pulse" />
             <div className="absolute inset-10 rounded-full border border-white/10 bg-gradient-to-br from-glow-blue/15 to-transparent animate-float" />
             <div className="absolute inset-24 rounded-full border border-sky-400/20 bg-glow-sky/10 blur-xl" />
             <div className="absolute inset-0 flex items-center justify-center text-[120px] opacity-30">

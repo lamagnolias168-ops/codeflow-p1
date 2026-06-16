@@ -23,7 +23,7 @@ body {
 /* ---------- Glassmorphism core ---------- */
 @layer components {
   .glass {
-    @apply rounded-2xl border border-white/15 bg-white/[0.07] backdrop-blur-2xl;
+    @apply rounded-2xl border border-white/15 bg-white/[0.07] backdrop-blur-md;
     box-shadow: 0 24px 70px -24px rgba(0, 0, 0, 0.85),
       0 0 40px -20px rgba(0, 102, 255, 0.35),
       inset 0 1px 0 0 rgba(255, 255, 255, 0.14),
@@ -36,7 +36,7 @@ body {
   }
 
   .glass-strong {
-    @apply rounded-2xl border border-white/20 bg-white/[0.11] backdrop-blur-3xl;
+    @apply rounded-2xl border border-white/20 bg-white/[0.11] backdrop-blur-lg;
     box-shadow: 0 32px 90px -28px rgba(0, 102, 255, 0.5),
       0 0 60px -20px rgba(0, 200, 255, 0.4),
       inset 0 1px 0 0 rgba(255, 255, 255, 0.22),
@@ -99,26 +99,26 @@ body {
 
 .ribbon {
   position: absolute;
-  width: 140%;
-  height: 320px;
-  filter: blur(60px);
-  opacity: 0.5;
+  width: 130%;
+  height: 300px;
+  filter: blur(40px);
+  opacity: 0.4;
   background: linear-gradient(90deg, transparent, #0066ff, #00c8ff, #1d4ed8, transparent);
-  background-size: 300% 100%;
-  animation: gradientShift 16s ease infinite, ribbonDrift 24s ease-in-out infinite;
   border-radius: 50%;
+  will-change: transform;
+  transform: translateZ(0) rotate(-18deg);
 }
 .ribbon-1 {
   top: 8%;
   left: -20%;
-  transform: rotate(-18deg);
+  animation: ribbonDrift 30s ease-in-out infinite;
 }
 .ribbon-2 {
   top: 55%;
   left: -10%;
-  transform: rotate(12deg);
-  opacity: 0.35;
-  animation-delay: -6s;
+  opacity: 0.28;
+  transform: translateZ(0) rotate(12deg);
+  animation: ribbonDrift 36s ease-in-out infinite reverse;
 }
 
 @keyframes gradientShift {
