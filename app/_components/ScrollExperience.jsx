@@ -14,6 +14,57 @@ const DEMO = {
   channel: "Instagram",
 };
 
+/* ---------- contador animado ---------- */
+function CountUp({ to, suffix = "", prefix = "", duration = 1600 }) {
+  const [ref, inView] = useInView();
+  const [val, setVal] = useState(0);
+  useEffect(() => {
+    if (!inView) return;
+    const start = Date.now();
+    const iv = setInterval(() => {
+      const p = Math.min(1, (Date.now() - start) / duration);
+      const eased = 1 - Math.pow(1 - p, 3);
+      setVal(Math.round(to * eased));
+      if (p >= 1) clearInterval(iv);
+    }, 40);
+    return () => clearInterval(iv);
+  }, [inView, to, duration]);
+  return (
+    <span ref={ref}>
+      {prefix}
+      {val.toLocaleString("es")}
+      {suffix}
+    </span>
+  );
+}
+
+/* ---------- banda de estadísticas (portada) ---------- */
+function StatsBand() {
+  const stats = [
+    { to: 1247, label: "Cascos diseñados", icon: "🪖" },
+    { to: 892, label: "Modelos 3D generados", icon: "🧊" },
+    { to: 5430, label: "Variantes exploradas", icon: "🎨" },
+    { to: 38, label: "Marcas activas", icon: "🏁" },
+  ];
+  return (
+    <section className="relative z-10 px-6 py-10">
+      <div className="glass-strong mx-auto grid max-w-5xl grid-cols-2 gap-px overflow-hidden md:grid-cols-4">
+        {stats.map((s) => (
+          <div key={s.label} className="px-6 py-8 text-center">
+            <div className="mb-2 text-2xl">{s.icon}</div>
+            <div className="bg-gradient-to-r from-glow-sky to-glow-cyan bg-clip-text text-3xl font-extrabold text-transparent md:text-4xl">
+              <CountUp to={s.to} />
+            </div>
+            <div className="mt-1 text-xs uppercase tracking-wider text-slate-400">
+              {s.label}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 /* ---------- generic stage wrapper ---------- */
 function Stage({ step, children, reverse, id }) {
   const [ref, inView] = useInView();
@@ -518,6 +569,9 @@ export default function ScrollExperience() {
           <span className="text-xl">↓</span>
         </div>
       </section>
+
+      {/* estadísticas en la portada */}
+      <StatsBand />
 
       {/* stages */}
       {STEPS.map((s, i) => (
