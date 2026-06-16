@@ -543,7 +543,7 @@ export default function ScrollExperience() {
             ].map((p) => (
               <Link
                 key={p.id}
-                href={`/pipeline/entrada?persona=${p.id}`}
+                href={`/pipeline/referencia?persona=${p.id}`}
                 className="glass glass-hover flex flex-col items-center gap-2 p-4 text-center"
               >
                 <span className="text-2xl">{p.icon}</span>
@@ -556,7 +556,7 @@ export default function ScrollExperience() {
         </div>
 
         <div className="relative z-10 mt-8 flex animate-fade-up items-center gap-4">
-          <Link href="/pipeline/entrada" className="btn-glow">
+          <Link href="/pipeline/referencia" className="btn-glow">
             Iniciar mi pipeline →
           </Link>
         </div>
@@ -582,7 +582,7 @@ export default function ScrollExperience() {
             Higgsfield para generar videos reales con Soul ID.
           </p>
           <div className="flex flex-wrap justify-center gap-4">
-            <Link href="/pipeline/entrada" className="btn-glow">
+            <Link href="/pipeline/referencia" className="btn-glow">
               Iniciar pipeline →
             </Link>
             <Link href="/conectar" className="btn-ghost">

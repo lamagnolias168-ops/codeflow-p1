@@ -23,7 +23,7 @@ const PERSONA_HELLO = {
 
 export default function Entrada() {
   const router = useRouter();
-  const { update, ready } = useJob();
+  const { job, update, ready } = useJob();
 
   const [persona, setPersona] = useState(null);
   const [brand, setBrand] = useState("");
@@ -36,9 +36,14 @@ export default function Entrada() {
   const [brief, setBrief] = useState(null);
 
   useEffect(() => {
+    // persona ya elegida (landing o paso referencia)
+    if (job.persona && PERSONAS.find((x) => x.id === job.persona)) {
+      setPersona(job.persona);
+      return;
+    }
     const p = new URLSearchParams(window.location.search).get("persona");
     if (p && PERSONAS.find((x) => x.id === p)) setPersona(p);
-  }, []);
+  }, [job.persona]);
 
   async function fetchNext(nextQa) {
     setLoading(true);
@@ -46,7 +51,14 @@ export default function Entrada() {
       const r = await fetch("/api/interview", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ persona, brand, answers: nextQa }),
+        body: JSON.stringify({
+          persona,
+          brand,
+          answers: nextQa,
+          referenceMode: job.referenceMode,
+          referenceAnalysis: job.referenceAnalysis,
+          helmetModel: job.helmetModel,
+        }),
       });
       const d = await r.json();
       setLive(d.mode === "live");
@@ -100,7 +112,7 @@ export default function Entrada() {
   ].filter(Boolean);
 
   return (
-    <StepShell step={step} onNext={handleNext} nextDisabled={!done} backHref="/">
+    <StepShell step={step} onNext={handleNext} nextDisabled={!done} backHref="/pipeline/referencia">
       {/* Personas */}
       <div className="mb-6">
         <p className="label-mono mb-3 text-center">¿Quién sos?</p>

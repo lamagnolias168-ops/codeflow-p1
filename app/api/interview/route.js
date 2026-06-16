@@ -20,7 +20,7 @@ const FALLBACK = [
 
 export async function POST(request) {
   const body = await request.json().catch(() => ({}));
-  const { persona = "", brand = "", answers = [] } = body;
+  const { persona = "", brand = "", answers = [], referenceMode = null, referenceAnalysis = null, helmetModel = null } = body;
 
   const apiKey = process.env.ANTHROPIC_API_KEY;
 
@@ -40,6 +40,17 @@ export async function POST(request) {
       .map((a, n) => `${n + 1}. ${a.question} → ${a.answer}`)
       .join("\n") || "(todavía no respondió nada)";
 
+    // Contexto de referencia ya capturado (para que las preguntas se adapten)
+    let contextoRef = "(sin referencia subida)";
+    if (referenceAnalysis) {
+      if (referenceMode === "brandbook") {
+        contextoRef = `BRANDBOOK YA ANALIZADO (no vuelvas a preguntar esto, ya está definido y BLOQUEADO): paleta ${(referenceAnalysis.paleta || []).join(", ")}, tipografía ${referenceAnalysis.tipografia || ""}, logo ${referenceAnalysis.logo || ""}. Reglas: ${(referenceAnalysis.reglas || []).join("; ")}.`;
+      } else {
+        contextoRef = `REFERENCIA DE INSPIRACIÓN ya subida: estilo ${referenceAnalysis.estilo || ""}, mood ${referenceAnalysis.mood || ""}, paleta aprox ${(referenceAnalysis.paleta_aprox || []).join(", ")}. Podés preguntar si quiere mantener o variar esto.`;
+      }
+    }
+    const contextoCasco = helmetModel ? `Modelo de casco elegido: ${helmetModel}.` : "";
+
     const response = await client.messages.create({
       model: MODEL,
       max_tokens: 600,
@@ -48,7 +59,8 @@ export async function POST(request) {
 Reglas:
 - Cada pregunta debe PROFUNDIZAR y RELACIONARSE con lo que la persona ya respondió (ej. si eligió "Off-road", preguntá por el terreno; si eligió "Fibra de carbono", preguntá si es real o efecto pintado).
 - Cubrí progresivamente: tipo de casco, uso, acabado/textura, estilo, paleta de color, un detalle especial (visor, logo, gráficos, número), y canal de publicación.
-- Hacé entre 6 y 8 preguntas en total. Cuando ya tengas suficiente para un brief sólido, marcá "done": true.
+- MUY IMPORTANTE: si ya hay una referencia/brandbook analizado, NO preguntes lo que esa referencia ya define (ej. si el brandbook ya tiene la paleta, no preguntes el color — preguntá cómo aplicarla). Adaptá y profundizá según la referencia.
+- Hacé entre 5 y 8 preguntas en total. Cuando ya tengas suficiente para un brief sólido, marcá "done": true.
 - Las opciones deben ser 3 a 5, cortas (1-3 palabras).
 - Adaptá el lenguaje a la persona (${persona || "cliente"}).
 
@@ -60,10 +72,12 @@ Cuando done sea true: {"done":true,"brief":{"tipoCasco":"...","uso":"...","acaba
           role: "user",
           content: `Persona: ${persona}
 Marca: ${brand}
+${contextoRef}
+${contextoCasco}
 Respuestas hasta ahora:
 ${historial}
 
-Generá la próxima pregunta (o marcá done si ya alcanza).`,
+Generá la próxima pregunta (adaptada a la referencia), o marcá done si ya alcanza.`,
         },
       ],
     });

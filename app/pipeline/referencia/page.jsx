@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import StepShell from "../../_components/StepShell";
 import { getStep } from "../../_lib/steps";
 import { useJob } from "../../_lib/useJob";
@@ -10,7 +10,15 @@ const step = getStep("referencia");
 
 export default function Referencia() {
   const { job, update, ready } = useJob();
+  const [persona, setPersona] = useState(null);
   const [mode, setMode] = useState(null); // brandbook | reference
+
+  // persona desde la landing (?persona=) o desde el job
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search).get("persona");
+    if (p) setPersona(p);
+    else if (job.persona) setPersona(job.persona);
+  }, [job.persona]);
   const [preview, setPreview] = useState(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [analysis, setAnalysis] = useState(null);
@@ -48,6 +56,7 @@ export default function Referencia() {
 
   function handleNext() {
     update({
+      persona,
       referenceMode: mode,
       referenceAnalysis: analysis,
       helmetModel: model,
@@ -59,10 +68,10 @@ export default function Referencia() {
   return (
     <StepShell
       step={step}
-      nextHref="/pipeline/instruccion"
+      nextHref="/pipeline/entrada"
       nextDisabled={!canContinue}
       onNext={handleNext}
-      backHref="/pipeline/entrada"
+      backHref="/"
     >
       {/* MODO */}
       <div className="mb-6">

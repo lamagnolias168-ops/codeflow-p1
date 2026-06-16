@@ -1,21 +1,21 @@
 export const STEPS = [
   {
     n: 1,
-    slug: "entrada",
-    code: "01 · ENTRADA",
-    title: "La IA consulta al diseñador",
-    tool: "Codeflow",
-    desc: "Pregunta por gustos, enfoque de ventas y objetivo del diseño. Extrae restricciones de marca antes de generar nada.",
-    accent: "#3b82f6",
-  },
-  {
-    n: 2,
     slug: "referencia",
-    code: "02 · REFERENCIA",
+    code: "01 · REFERENCIA",
     title: "Subí tu referencia o brandbook",
     tool: "Visión",
     desc: "Claude lee tu brandbook o imágenes de referencia y define las reglas de diseño. Elegís el modelo base del casco.",
     accent: "#0ea5e9",
+  },
+  {
+    n: 2,
+    slug: "entrada",
+    code: "02 · ENTREVISTA",
+    title: "La IA consulta al diseñador",
+    tool: "Codeflow",
+    desc: "Claude entrevista al cliente — adaptando las preguntas a la referencia ya subida — para completar el brief.",
+    accent: "#3b82f6",
   },
   {
     n: 3,
