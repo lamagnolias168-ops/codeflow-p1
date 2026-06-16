@@ -26,7 +26,14 @@ export default function Instruccion() {
             focus: job.focus,
             vibe: job.vibe,
             channel: job.channel,
+            tipoCasco: job.tipoCasco,
+            acabado: job.acabado,
+            estilo: job.estilo,
+            paleta: job.paleta,
           },
+          referenceMode: job.referenceMode,
+          referenceAnalysis: job.referenceAnalysis,
+          helmetModel: job.helmetModel,
         }),
       });
       const d = await r.json();
@@ -43,7 +50,7 @@ export default function Instruccion() {
   if (!ready) return null;
 
   return (
-    <StepShell step={step} nextHref="/pipeline/diseno" nextDisabled={!done} backHref="/pipeline/entrada">
+    <StepShell step={step} nextHref="/pipeline/diseno" nextDisabled={!done} backHref="/pipeline/referencia">
       {!done ? (
         <Processing
           accent={step.accent}

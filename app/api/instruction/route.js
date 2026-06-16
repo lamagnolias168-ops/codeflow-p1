@@ -1,6 +1,25 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
 import refs from "../../_lib/references.json";
+import helmets from "../../_lib/helmet-models.json";
+
+// Geometría del casco elegido + reglas de referencia (brandbook/libre)
+function helmetLayer(helmetModel) {
+  const m = (helmets.models || []).find((x) => x.id === helmetModel);
+  if (!m) return "";
+  return `Modelo de casco: ${m.nombre}. Geometría: ${m.prompt_base}. Superficies diseñables: ${m.superficies_disenables.join(", ")}. NO modificar: ${m.zonas_no_tocar.join(", ")}.`;
+}
+
+function referenceLayer(mode, analysis) {
+  if (!analysis) return "";
+  if (mode === "brandbook") {
+    const paleta = (analysis.paleta || []).join(", ");
+    const bloq = (analysis.elementos_bloqueados || []).join(", ");
+    return `REGLAS DE MARCA ESTRICTAS (no alterar ni 1%): paleta exacta [${paleta}], tipografía "${analysis.tipografia || ""}", logo: ${analysis.logo || ""}. Elementos bloqueados: ${bloq}. Solo se puede cambiar la disposición sobre el casco. ${analysis.recomendacion_disposicion || ""}`;
+  }
+  const paleta = (analysis.paleta_aprox || []).join(", ");
+  return `Inspiración de referencia (flexible): estilo ${analysis.estilo || ""}, mood ${analysis.mood || ""}, paleta aprox [${paleta}]. ${analysis.recomendacion_diseno || ""}`;
+}
 
 // PASO 2 — Claude arma el prompt de diseño + inyecta la biblioteca ultra-realista.
 // Sin key → prompt construido localmente. Con key → Claude lo redacta.
@@ -64,10 +83,13 @@ export async function POST(request) {
   const body = await request.json().catch(() => ({}));
   const brief = body.brief || {};
   const realism = realismLayer(brief);
+  const helmet = helmetLayer(body.helmetModel);
+  const reference = referenceLayer(body.referenceMode, body.referenceAnalysis);
+  const guides = [helmet, reference].filter(Boolean).join("\n");
 
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
-    const prompt = `${localPrompt(brief)}\n\n${realism}`.trim();
+    const prompt = `${localPrompt(brief)}\n\n${guides}\n\n${realism}`.trim();
     return NextResponse.json({ mode: "simulated", prompt });
   }
 
@@ -90,6 +112,9 @@ Estilo: ${brief.estilo || "—"}
 Paleta: ${brief.paleta || "—"}
 Canal: ${brief.channel || "—"}
 
+Geometría del casco y reglas de referencia (RESPETALAS):
+${guides}
+
 Capa de realismo (integrala al prompt):
 ${realism}
 
@@ -106,7 +131,7 @@ Generá el prompt final para Recraft.`,
 
     return NextResponse.json({ mode: "live", prompt });
   } catch (err) {
-    const prompt = `${localPrompt(brief)}\n\n${realism}`.trim();
+    const prompt = `${localPrompt(brief)}\n\n${guides}\n\n${realism}`.trim();
     return NextResponse.json({ mode: "error", error: String(err?.message || err), prompt }, { status: 200 });
   }
 }
