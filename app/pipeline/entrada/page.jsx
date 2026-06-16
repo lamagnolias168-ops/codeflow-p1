@@ -108,6 +108,15 @@ export default function Entrada() {
   const summary = [
     persona ? ["Sos", PERSONAS.find((p) => p.id === persona)?.label] : null,
     brand.trim() ? ["Marca", brand.trim()] : null,
+    job.helmetModel ? ["Casco base", job.helmetModel] : null,
+    job.referenceAnalysis
+      ? [
+          "Referencia",
+          job.referenceMode === "brandbook"
+            ? "Brandbook 🔒"
+            : job.referenceAnalysis.estilo || "imagen subida",
+        ]
+      : null,
     ...qa.map((a) => [a.question.replace(/\?$/, ""), a.answer]),
   ].filter(Boolean);
 

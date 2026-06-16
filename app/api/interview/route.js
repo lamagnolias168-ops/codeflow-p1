@@ -59,7 +59,7 @@ export async function POST(request) {
 Reglas:
 - Cada pregunta debe PROFUNDIZAR y RELACIONARSE con lo que la persona ya respondió (ej. si eligió "Off-road", preguntá por el terreno; si eligió "Fibra de carbono", preguntá si es real o efecto pintado).
 - Cubrí progresivamente: tipo de casco, uso, acabado/textura, estilo, paleta de color, un detalle especial (visor, logo, gráficos, número), y canal de publicación.
-- MUY IMPORTANTE: si ya hay una referencia/brandbook analizado, NO preguntes lo que esa referencia ya define (ej. si el brandbook ya tiene la paleta, no preguntes el color — preguntá cómo aplicarla). Adaptá y profundizá según la referencia.
+- MUY IMPORTANTE: si ya hay una referencia/brandbook analizado, tu PRIMERA pregunta DEBE mencionar explícitamente lo que se detectó en la imagen (ej. "Vi que tu referencia es estilo graffiti neón con amarillo dominante — ¿querés mantener esa intensidad o bajarla un poco?"). NO preguntes lo que la referencia ya define (si ya hay paleta, no preguntes el color — preguntá cómo aplicarla). Cada pregunta debe sentirse conectada a la imagen.
 - Hacé entre 5 y 8 preguntas en total. Cuando ya tengas suficiente para un brief sólido, marcá "done": true.
 - Las opciones deben ser 3 a 5, cortas (1-3 palabras).
 - Adaptá el lenguaje a la persona (${persona || "cliente"}).
