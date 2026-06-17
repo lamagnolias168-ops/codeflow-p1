@@ -46,6 +46,11 @@ export default function Referencia() {
         const d = await r.json();
         setAnalysis(d.result || null);
         setLive(d.mode === "live");
+        // Pre-seleccionar el modelo de casco que Claude detectó en la imagen
+        const detectado = d.result?.tipo_casco;
+        if (detectado && helmets.models.find((m) => m.id === detectado)) {
+          setModel(detectado);
+        }
       } catch (err) {
         setAnalysis(null);
       }
@@ -149,7 +154,12 @@ export default function Referencia() {
 
       {/* MODELO DE CASCO */}
       <div>
-        <p className="label-mono mb-3 text-center">Elegí el modelo base del casco *</p>
+        <p className="label-mono mb-1 text-center">Elegí el modelo base del casco *</p>
+        {analysis?.tipo_casco && helmets.models.find((m) => m.id === analysis.tipo_casco) && (
+          <p className="mb-3 text-center text-xs text-sky-300">
+            ✨ Claude detectó: {helmets.models.find((m) => m.id === analysis.tipo_casco)?.nombre} (pre-seleccionado)
+          </p>
+        )}
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {helmets.models.map((m) => (
             <button key={m.id} onClick={() => setModel(m.id)}

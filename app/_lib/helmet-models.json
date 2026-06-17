@@ -19,7 +19,12 @@
       ],
       "superficies_disenables": ["shell superior", "laterales", "mentonera", "spoiler trasero"],
       "zonas_no_tocar": ["visor (transparente o espejado)", "ventilaciones", "burletes de goma"],
-      "prompt_base": "full-face integral sportbike motorcycle helmet, single continuous aerodynamic injection-molded shell, fixed solid chin bar, large curved wraparound face shield visor, pronounced rear aero spoiler, top and chin air vents, glossy finish, modern racing helmet silhouette, three-quarter front studio angle"
+      "prompt_base": "full-face integral sportbike motorcycle helmet, single continuous aerodynamic injection-molded shell, fixed solid chin bar, large curved wraparound face shield visor, pronounced rear aero spoiler, top and chin air vents, glossy finish, modern racing helmet silhouette, three-quarter front studio angle",
+      "prompt_maestro": {
+        "forma": "Mantener el casco integral EXACTO de la base, geometría intacta — no deformar la silueta.",
+        "hacer": "Aplicar el diseño en el shell superior, los laterales y el spoiler trasero; respetar la curvatura de la superficie; integración realista con el material.",
+        "no_tocar": "visor (espejado/dorado si lo tiene), logos de marca, ventilaciones, mentonera, forma del casco."
+      }
     },
     {
       "id": "modular",

@@ -11,16 +11,20 @@ import { NextResponse } from "next/server";
 
 const MODEL = process.env.VISION_MODEL || "claude-sonnet-4-6";
 
+const TIPO_HINT = `Además, mirá el casco de la imagen y detectá su TIPO. Devolvé "tipo_casco" con EXACTAMENTE uno de estos ids: "integral" (full-face cerrado), "modular" (con mentonera abatible/bisagra), "jet" (abierto sin mentonera), "offroad" (cross con visera/peak y sin pantalla), "cross" (enduro con peak Y pantalla). Si no hay casco visible, poné "tipo_casco":"". También detectá si hay un logo/marca de casco visible y describilo en "marca_detectada", y el color/tipo de visor en "visor".`;
+
 const SYS = {
   brandbook: `Sos un director de arte analizando un BRANDBOOK / manual de marca para diseñar un casco de moto.
 Extraé los elementos que NO se pueden alterar ni un 1%: paleta de colores exacta (en HEX), logo, tipografía, y las reglas de marca.
 El diseño del casco solo podrá CAMBIAR LA DISPOSICIÓN de esos elementos sobre la superficie (cómo se aplican/colocan), nunca los elementos en sí.
+${TIPO_HINT}
 Respondé SOLO con JSON válido, sin markdown:
-{"modo":"brandbook","paleta":["#......"],"tipografia":"...","logo":"descripción breve","elementos_bloqueados":["..."],"reglas":["..."],"recomendacion_disposicion":"cómo aplicar la marca sobre el casco respetando todo"}`,
+{"modo":"brandbook","paleta":["#......"],"tipografia":"...","logo":"descripción breve","elementos_bloqueados":["..."],"reglas":["..."],"recomendacion_disposicion":"...","tipo_casco":"integral","marca_detectada":"...","visor":"..."}`,
   reference: `Sos un director de arte analizando imágenes de REFERENCIA / inspiración para diseñar un casco de moto.
 Describí el estilo, mood, paleta aproximada, texturas y elementos visuales que se pueden tomar como inspiración (NO son reglas estrictas, se pueden variar).
+${TIPO_HINT}
 Respondé SOLO con JSON válido, sin markdown:
-{"modo":"reference","estilo":"...","mood":"...","paleta_aprox":["#......"],"texturas":["..."],"elementos_inspiracion":["..."],"recomendacion_diseno":"cómo inspirarse para el casco"}`,
+{"modo":"reference","estilo":"...","mood":"...","paleta_aprox":["#......"],"texturas":["..."],"elementos_inspiracion":["..."],"recomendacion_diseno":"...","tipo_casco":"integral","marca_detectada":"...","visor":"..."}`,
 };
 
 export async function POST(request) {

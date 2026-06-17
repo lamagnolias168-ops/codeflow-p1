@@ -10,11 +10,19 @@ import helmets from "../../_lib/helmet-models.json";
 const PROMPT_MODEL = process.env.PROMPT_MODEL || "claude-sonnet-4-6";
 
 // Geometría del casco: la forma DEBE ser exacta + zonas que no se tocan
-function helmetLayer(helmetModel) {
+function helmetLayer(helmetModel, analysis) {
   const m = (helmets.models || []).find((x) => x.id === helmetModel);
   if (!m) return "";
-  const rasgos = (m.rasgos_clave || []).join("; ");
-  return `Casco: ${m.nombre}. Forma obligatoria: ${m.prompt_base}. Rasgos que deben verse: ${rasgos}. Diseñar SOLO en: ${m.superficies_disenables.join(", ")}. NO tocar: ${m.zonas_no_tocar.join(", ")}.`;
+  const pm = m.prompt_maestro || {};
+  // Especificos detectados en la imagen (visor, marca/logos) que NO se tocan
+  const specifics = [];
+  if (analysis?.visor) specifics.push(`visor: ${analysis.visor}`);
+  if (analysis?.marca_detectada) specifics.push(`logos/marca: ${analysis.marca_detectada}`);
+  const noTocarExtra = specifics.length ? ` Además, conservar idénticos: ${specifics.join("; ")}.` : "";
+  return `FORMA/SUJETO: ${pm.forma || "mantener la forma exacta del casco " + m.nombre}
+HACER: ${pm.hacer || "aplicar el diseño en " + m.superficies_disenables.join(", ")}
+NO TOCAR: ${pm.no_tocar || m.zonas_no_tocar.join(", ")}.${noTocarExtra}
+Forma de referencia: ${m.prompt_base}.`;
 }
 
 // El ESTILO sale de la referencia si existe (visión), si no de la entrevista.
@@ -39,7 +47,7 @@ function localPrompt(brief = {}) {
 export async function POST(request) {
   const body = await request.json().catch(() => ({}));
   const brief = body.brief || {};
-  const helmet = helmetLayer(body.helmetModel);
+  const helmet = helmetLayer(body.helmetModel, body.referenceAnalysis);
   const style = styleLayer(brief, body.referenceMode, body.referenceAnalysis);
   const guides = [helmet, style].filter(Boolean).join("\n");
 
