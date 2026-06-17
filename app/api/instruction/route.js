@@ -33,33 +33,21 @@ function stripAccents(s = "") {
   return s.normalize("NFD").replace(/[̀-ͯ]/g, "");
 }
 
-// Capa de realismo: textura del acabado + cámara/luz/lente + escena de casco
+// Capa de realismo — basada en investigación verificada (jun 2026).
+// Principio #1: lenguaje positivo de cámara/luz/imperfección (Flux ignora negativos).
+// Lo más alto-impacto: cámara+lente real, luz direccional con nombre, imperfecciones explícitas.
 function realismLayer(brief = {}) {
-  const cats = {};
-  (refs.ultra_realistic_modifiers || []).forEach((c) => {
-    cats[c.categoria] = c.modificadores || [];
-  });
-  const pick = (arr, n) => (arr || []).slice(0, n);
-
   const acabadoKey = Object.keys(refs.finish_textures || {}).find(
     (k) => stripAccents(k).toLowerCase() === stripAccents(brief.acabado || "").toLowerCase()
   );
   const texture = acabadoKey ? refs.finish_textures[acabadoKey] : "";
 
-  const scenes = refs.helmet_scene_presets || [];
-  const scene = scenes[0]?.prompt_fragment || "";
-
-  const mods = [
-    ...pick(cats.camara, 1),
-    ...pick(cats.iluminacion, 2),
-    ...pick(cats.lente, 1),
-    ...pick(cats.postproduccion, 1),
-  ];
-
   return [
-    texture && `Textura: ${texture}.`,
-    scene && `Escena: ${scene}.`,
-    mods.length && `Estilo fotográfico: ${mods.join(", ")}.`,
+    texture && `Material/textura: ${texture}.`,
+    "Cámara: shot on Sony A7 IV, 50mm f/1.8 lens, shallow depth of field, soft bokeh background.",
+    "Luz: soft directional window light or warm work-lamp from one side, subtle warm color cast — NOT flat omnidirectional 'good lighting' (eso delata la IA).",
+    "Realismo fotográfico: subtle film grain, faint chromatic aberration at high-contrast edges, gentle vignette, real surface micro-scratches and authentic reflections, Kodak Portra 400 color science, candid editorial product photography — looks photographed, not rendered.",
+    "EVITAR en el resultado: perfect, flawless, pristine, plastic, waxy, glossy artificial glow, CGI, 3D render, cartoon, oversaturated.",
   ]
     .filter(Boolean)
     .join("\n");
