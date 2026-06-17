@@ -49,7 +49,10 @@ export async function POST(request) {
   const brief = body.brief || {};
   const helmet = helmetLayer(body.helmetModel, body.referenceAnalysis);
   const style = styleLayer(brief, body.referenceMode, body.referenceAnalysis);
-  const guides = [helmet, style].filter(Boolean).join("\n");
+  const interview = Array.isArray(body.interview) && body.interview.length
+    ? "Respuestas de la entrevista:\n" + body.interview.map((a) => `- ${a.question} → ${a.answer}`).join("\n")
+    : "";
+  const guides = [helmet, style, interview].filter(Boolean).join("\n");
 
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {

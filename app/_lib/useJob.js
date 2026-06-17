@@ -13,6 +13,8 @@ const DEFAULT_JOB = {
   referenceMode: null,
   referenceAnalysis: null,
   helmetModel: null,
+  baseImage: null,
+  keepLevel: "medio",
   prompt: "",
   designUrls: [],
   selectedDesign: null,

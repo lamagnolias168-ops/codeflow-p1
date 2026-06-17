@@ -45,7 +45,11 @@ export default function Aprobacion() {
       const r = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: `${basePrompt}\nAjustes solicitados: ${ajustes}` }),
+        body: JSON.stringify({
+          prompt: `${basePrompt}\nAjustes solicitados: ${ajustes}`,
+          baseImage: job.baseImage,
+          keepLevel: job.keepLevel,
+        }),
       });
       const d = await r.json();
       const url = d?.variants?.find((v) => v.url)?.url || null;

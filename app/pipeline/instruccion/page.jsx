@@ -34,6 +34,8 @@ export default function Instruccion() {
           referenceMode: job.referenceMode,
           referenceAnalysis: job.referenceAnalysis,
           helmetModel: job.helmetModel,
+          interview: job.interview,
+          keepLevel: job.keepLevel,
         }),
       });
       const d = await r.json();

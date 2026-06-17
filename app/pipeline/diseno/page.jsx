@@ -20,7 +20,11 @@ export default function Diseno() {
       const r = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ prompt: job.prompt }),
+        body: JSON.stringify({
+          prompt: job.prompt,
+          baseImage: job.baseImage,
+          keepLevel: job.keepLevel,
+        }),
       });
       const d = await r.json();
       if (d.mode === "live" && d.variants?.some((v) => v.url)) {

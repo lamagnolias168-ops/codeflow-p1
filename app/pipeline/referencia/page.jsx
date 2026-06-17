@@ -24,6 +24,7 @@ export default function Referencia() {
   const [analysis, setAnalysis] = useState(null);
   const [live, setLive] = useState(false);
   const [model, setModel] = useState(null);
+  const [keepLevel, setKeepLevel] = useState("medio"); // cuánto del casco original mantener
 
   if (!ready) return null;
 
@@ -65,6 +66,8 @@ export default function Referencia() {
       referenceMode: mode,
       referenceAnalysis: analysis,
       helmetModel: model,
+      baseImage: preview, // el casco real → base para image-to-image
+      keepLevel, // cuánto del original mantener
     });
   }
 
@@ -154,6 +157,28 @@ export default function Referencia() {
 
       {/* MODELO DE CASCO */}
       <div>
+        {preview && (
+          <div className="mb-6">
+            <p className="label-mono mb-1 text-center">¿Cuánto del casco original querés mantener?</p>
+            <p className="mb-3 text-center text-xs text-slate-500">
+              Define cuánto se conserva de tu foto: la forma, los colores y la marca, o solo la silueta.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {[
+                { id: "alto", t: "Casi todo", d: "Forma + colores + marca. Cambia poco — ideal para variantes sutiles." },
+                { id: "medio", t: "La forma", d: "Mantiene la forma del casco, renueva el diseño encima. (recomendado)" },
+                { id: "bajo", t: "Solo la silueta", d: "Conserva la forma general, diseño muy distinto." },
+              ].map((k) => (
+                <button key={k.id} onClick={() => setKeepLevel(k.id)}
+                  className={`glass p-4 text-left transition ${keepLevel === k.id ? "ring-2 ring-sky-400" : "hover:border-white/25"}`}>
+                  <p className="font-bold text-white">{k.t}</p>
+                  <p className="mt-1 text-xs text-slate-400">{k.d}</p>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
         <p className="label-mono mb-1 text-center">Elegí el modelo base del casco *</p>
         {analysis?.tipo_casco && helmets.models.find((m) => m.id === analysis.tipo_casco) && (
           <p className="mb-3 text-center text-xs text-sky-300">

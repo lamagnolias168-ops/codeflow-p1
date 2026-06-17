@@ -1,97 +1,112 @@
 import { NextResponse } from "next/server";
 
-// PASO 3 — Generación de diseño con Recraft V3 (vectores SVG nativos).
-// Sin RECRAFT_API_KEY → modo simulado (el frontend dibuja los SVG mock).
-// Con la key → llama a la API real de Recraft y devuelve URLs de imágenes.
-//
-// Activar producción real:
-//   Vercel → Settings → Environment Variables → RECRAFT_API_KEY = <tu key>
-//   (opcional) RECRAFT_API_URL para sobrescribir el endpoint.
+// PASO 4 — Generación de diseño con Recraft.
+// DOS modos:
+//   A) image-to-image: si llega una imagen base (el casco EDGE) → aplica el
+//      diseño SOBRE ese casco manteniendo su forma. strength controla cuánto
+//      del original se conserva.
+//   B) text-to-vector: si no hay base → genera SVG desde el prompt.
 
-// Endpoint dedicado a vector (SVG nativo), modelo V4.1 vector — verificado vs doc oficial 2026
-const RECRAFT_URL =
-  process.env.RECRAFT_API_URL ||
-  "https://external.api.recraft.ai/v1/images/generations/vector";
-const RECRAFT_MODEL = process.env.RECRAFT_MODEL || "recraftv4_1_vector";
+const BASE = "https://external.api.recraft.ai/v1";
+const VECTOR_URL = process.env.RECRAFT_API_URL || `${BASE}/images/generations/vector`;
+const I2I_URL = `${BASE}/images/imageToImage`;
 
-// CAPA POSTERIOR — realismo atado a la ESCENA (no al diseño).
-// La cámara es constante; la LUZ y el FONDO dependen de la escena elegida.
+// "cuánto mantener del original" → strength (bajo = conserva más; alto = cambia más)
+const KEEP_STRENGTH = {
+  alto: 0.2, // mantener casi todo (forma + colores + marca)
+  medio: 0.45, // mantener la forma, renovar el diseño
+  bajo: 0.6, // solo la silueta, diseño muy distinto
+};
+
+// Realismo posterior atado a la escena
 const CAMERA_BASE =
-  "shot on Sony A7 IV, 50mm f/1.8, shallow depth of field, subtle film grain, real reflections, editorial product photo — not a render";
+  "shot on Sony A7 IV, 50mm f/1.8, shallow depth of field, subtle film grain, real reflections, editorial product photo, not a render";
 const SCENE_RENDER = {
   estudio: "studio softbox lighting, neutral seamless background",
-  garage: "warm work-lamp golden light, blurred mechanic garage tools in background",
+  garage: "warm work-lamp golden light, blurred mechanic garage background",
   pista: "bright daylight, racetrack background, dynamic",
   calle: "urban street ambient light, city bokeh background, dusk",
 };
 function sceneRealism(scene) {
   if (!scene) return "";
-  const s = SCENE_RENDER[scene] || scene;
-  return ` ${s}. ${CAMERA_BASE}.`;
+  return ` ${SCENE_RENDER[scene] || scene}. ${CAMERA_BASE}.`;
 }
 
 export async function POST(request) {
   const body = await request.json().catch(() => ({}));
-  const { prompt, scene } = body;
-  // El realismo + fondo se aplican acá (posterior), solo si hay escena.
-  const finalPrompt = `${prompt || "modern minimal product design, vector"}${sceneRealism(scene)}`;
+  const { prompt, scene, baseImage, keepLevel } = body;
+  const finalPrompt = `${prompt || "modern minimal product design"}${sceneRealism(scene)}`;
 
   const apiKey = process.env.RECRAFT_API_KEY;
 
-  // --- Sin key: modo simulado ---
+  // --- Sin key: simulado ---
   if (!apiKey) {
     return NextResponse.json({
       mode: "simulated",
-      prompt: prompt || null,
-      variants: [0, 1, 2, 3].map((i) => ({ id: i, format: "svg" })),
+      prompt: finalPrompt,
+      variants: [0, 1, 2, 3].map((i) => ({ id: i, format: baseImage ? "raster" : "svg" })),
       costUsd: 0.0,
     });
   }
 
-  // --- Con key: Recraft V3 real ---
+  // ===== MODO A: image-to-image sobre el casco base =====
+  if (baseImage) {
+    try {
+      const strength = KEEP_STRENGTH[keepLevel] ?? 0.45;
+      const b64 = String(baseImage).includes(",") ? String(baseImage).split(",")[1] : baseImage;
+      const buf = Buffer.from(b64, "base64");
+
+      // 4 variantes en paralelo
+      const calls = [0, 1, 2, 3].map(() => {
+        const fd = new FormData();
+        fd.append("image", new Blob([buf], { type: "image/png" }), "base.png");
+        fd.append("prompt", finalPrompt);
+        fd.append("strength", String(strength));
+        fd.append("model", "recraftv3");
+        fd.append("style", "realistic_image");
+        fd.append("response_format", "url");
+        return fetch(I2I_URL, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${apiKey}` },
+          body: fd,
+        }).then((r) => r.json());
+      });
+
+      const results = await Promise.all(calls);
+      const variants = results.map((res, i) => ({
+        id: i,
+        format: "raster",
+        url: res?.data?.[0]?.url || res?.image?.url || null,
+      }));
+
+      if (!variants.some((v) => v.url)) {
+        return NextResponse.json(
+          { mode: "error", error: "Recraft i2i no devolvió imágenes", raw: results.slice(0, 1) },
+          { status: 502 }
+        );
+      }
+      return NextResponse.json({ mode: "live", source: "image-to-image", strength, variants, costUsd: 0.16 });
+    } catch (err) {
+      return NextResponse.json({ mode: "error", error: String(err?.message || err) }, { status: 500 });
+    }
+  }
+
+  // ===== MODO B: text-to-vector (sin base) =====
   try {
-    // Recraft no genera 4 en un call con SVG; pedimos 4 variantes en paralelo.
     const calls = [0, 1, 2, 3].map(() =>
-      fetch(RECRAFT_URL, {
+      fetch(VECTOR_URL, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${apiKey}`,
-        },
-        body: JSON.stringify({
-          prompt: finalPrompt,
-          style: "vector_illustration",
-          model: "recraftv3",
-          n: 1,
-        }),
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+        body: JSON.stringify({ prompt: finalPrompt, style: "vector_illustration", model: "recraftv3", n: 1 }),
       }).then((r) => r.json())
     );
-
     const results = await Promise.all(calls);
-    const variants = results.map((res, i) => ({
-      id: i,
-      format: "svg",
-      url: res?.data?.[0]?.url || null,
-    }));
-
-    const ok = variants.some((v) => v.url);
-    if (!ok) {
-      return NextResponse.json(
-        { mode: "error", error: "Recraft no devolvió imágenes", raw: results.slice(0, 1) },
-        { status: 502 }
-      );
+    const variants = results.map((res, i) => ({ id: i, format: "svg", url: res?.data?.[0]?.url || null }));
+    if (!variants.some((v) => v.url)) {
+      return NextResponse.json({ mode: "error", error: "Recraft no devolvió imágenes", raw: results.slice(0, 1) }, { status: 502 });
     }
-
-    return NextResponse.json({
-      mode: "live",
-      prompt: prompt || null,
-      variants,
-      costUsd: 0.16,
-    });
+    return NextResponse.json({ mode: "live", source: "text-to-vector", variants, costUsd: 0.32 });
   } catch (err) {
-    return NextResponse.json(
-      { mode: "error", error: String(err?.message || err) },
-      { status: 500 }
-    );
+    return NextResponse.json({ mode: "error", error: String(err?.message || err) }, { status: 500 });
   }
 }
