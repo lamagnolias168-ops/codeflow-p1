@@ -14,9 +14,27 @@ const RECRAFT_URL =
   "https://external.api.recraft.ai/v1/images/generations/vector";
 const RECRAFT_MODEL = process.env.RECRAFT_MODEL || "recraftv4_1_vector";
 
+// CAPA POSTERIOR — realismo atado a la ESCENA (no al diseño).
+// La cámara es constante; la LUZ y el FONDO dependen de la escena elegida.
+const CAMERA_BASE =
+  "shot on Sony A7 IV, 50mm f/1.8, shallow depth of field, subtle film grain, real reflections, editorial product photo — not a render";
+const SCENE_RENDER = {
+  estudio: "studio softbox lighting, neutral seamless background",
+  garage: "warm work-lamp golden light, blurred mechanic garage tools in background",
+  pista: "bright daylight, racetrack background, dynamic",
+  calle: "urban street ambient light, city bokeh background, dusk",
+};
+function sceneRealism(scene) {
+  if (!scene) return "";
+  const s = SCENE_RENDER[scene] || scene;
+  return ` ${s}. ${CAMERA_BASE}.`;
+}
+
 export async function POST(request) {
   const body = await request.json().catch(() => ({}));
-  const { prompt } = body;
+  const { prompt, scene } = body;
+  // El realismo + fondo se aplican acá (posterior), solo si hay escena.
+  const finalPrompt = `${prompt || "modern minimal product design, vector"}${sceneRealism(scene)}`;
 
   const apiKey = process.env.RECRAFT_API_KEY;
 
@@ -41,7 +59,7 @@ export async function POST(request) {
           Authorization: `Bearer ${apiKey}`,
         },
         body: JSON.stringify({
-          prompt: prompt || "modern minimal product design, vector",
+          prompt: finalPrompt,
           style: "vector_illustration",
           model: "recraftv3",
           n: 1,
