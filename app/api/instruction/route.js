@@ -7,7 +7,8 @@ import helmets from "../../_lib/helmet-models.json";
 function helmetLayer(helmetModel) {
   const m = (helmets.models || []).find((x) => x.id === helmetModel);
   if (!m) return "";
-  return `Modelo de casco: ${m.nombre}. Geometría: ${m.prompt_base}. Superficies diseñables: ${m.superficies_disenables.join(", ")}. NO modificar: ${m.zonas_no_tocar.join(", ")}.`;
+  const rasgos = (m.rasgos_clave || []).join("; ");
+  return `Modelo de casco: ${m.nombre}. SILUETA OBLIGATORIA (la forma DEBE ser exactamente esta): ${m.prompt_base}. Rasgos distintivos que SÍ o SÍ deben verse: ${rasgos}. Superficies diseñables: ${m.superficies_disenables.join(", ")}. NO modificar: ${m.zonas_no_tocar.join(", ")}.`;
 }
 
 function referenceLayer(mode, analysis) {
