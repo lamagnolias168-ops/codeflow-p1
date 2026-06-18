@@ -81,7 +81,8 @@ export default function Entrada() {
   }
 
   function answer(opt) {
-    const nextQa = [...qa, { question: current.question, answer: opt }];
+    const label = typeof opt === "string" ? opt : opt.label;
+    const nextQa = [...qa, { question: current.question, answer: label }];
     setQa(nextQa);
     setCurrent(null);
     fetchNext(nextQa);
@@ -177,12 +178,15 @@ export default function Entrada() {
             <div>
               <p className="mb-4 text-base font-medium text-white">{current.question}</p>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {current.options.map((opt) => (
-                  <button key={opt} onClick={() => answer(opt)}
-                    className="rounded-xl border border-white/12 bg-white/[0.03] px-3 py-4 text-sm font-medium text-slate-200 transition hover:border-sky-400/60 hover:bg-sky-400/10 hover:text-sky-200">
-                    {opt}
-                  </button>
-                ))}
+                {current.options.map((opt, i) => {
+                  const label = typeof opt === "string" ? opt : opt.label;
+                  return (
+                    <button key={i} onClick={() => answer(opt)}
+                      className="rounded-xl border border-white/12 bg-white/[0.03] px-3 py-4 text-sm font-medium text-slate-200 transition hover:border-sky-400/60 hover:bg-sky-400/10 hover:text-sky-200">
+                      {label}
+                    </button>
+                  );
+                })}
               </div>
               <p className="mt-4 text-center text-xs text-slate-500">Pregunta {qa.length + 1} · {live ? "generada por Claude" : "demo"}</p>
             </div>
