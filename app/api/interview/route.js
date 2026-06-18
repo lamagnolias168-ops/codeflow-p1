@@ -9,13 +9,95 @@ import { NextResponse } from "next/server";
 const MODEL = process.env.PROMPT_MODEL || "claude-sonnet-4-6";
 
 // Fallback estático (sin ANTHROPIC_API_KEY)
+// Cada opción describe CÓMO SE VA A VER, no una palabra abstracta.
 const FALLBACK = [
-  { question: "¿Qué tipo de casco vas a diseñar?", options: ["Integral", "Modular", "Jet", "Off-road", "Cross"] },
-  { question: "¿Cuál es el uso principal?", options: ["Calle", "Pista / Racing", "Off-road", "Colección"] },
-  { question: "¿Qué acabado o textura querés?", options: ["Mate", "Brillante", "Metálico", "Fibra de carbono", "Cromado"] },
-  { question: "¿Qué estilo visual buscás?", options: ["Minimalista", "Agresivo", "Retro", "Futurista", "Racing"] },
-  { question: "¿Qué paleta de color?", options: ["Negro / Gris", "Colores vivos", "Metálicos fríos", "Personalizado"] },
-  { question: "¿Dónde lo vas a publicar?", options: ["Instagram / TikTok", "Catálogo PDF", "Tienda", "Cliente directo"] },
+  // P1 — Ocasión (reemplaza "uso principal" vago)
+  {
+    question: "¿Para qué ocasión es este casco?",
+    options: [
+      "Competencia — necesito número de piloto y colores de equipo",
+      "Uso diario — quiero algo que destaque en la calle",
+      "Colección / regalo — diseño único, no importa si es práctico",
+      "Presentación de marca — el casco representa una empresa o evento",
+    ],
+  },
+  // P2 — Dónde vive el diseño en el casco (composición)
+  {
+    question: "¿Dónde va a vivir el diseño en el casco?",
+    options: [
+      "Todo el casco cubierto — sin espacio vacío, el diseño envuelve todo",
+      "Solo los laterales — frente y spoiler limpios, arte en los costados",
+      "Frente + spoiler — lo que se ve de frente y de atrás, laterales neutros",
+      "Un solo lado — diseño asimétrico, diferente de cada ángulo",
+    ],
+  },
+  // P3 — Densidad visual
+  {
+    question: "¿Qué tan cargado visualmente?",
+    options: [
+      "Limpio — pocos elementos, mucho espacio, un color dominante y ya",
+      "Balanceado — hay detalle pero el casco respira, se ven las formas",
+      "All-over — denso, lleno de capas, graffiti o ilustración compleja",
+    ],
+  },
+  // P4 — Protagonista del diseño con sub-descripción visual
+  {
+    question: "¿Qué elemento tiene que dominar el diseño?",
+    options: [
+      "Un logo o marca — grande, centrado, que se vea de lejos",
+      "Un número — estilo racing, tipografía bold, puede ir en lateral o frente",
+      "Una ilustración o gráfico — personaje, animal, abstracción, arte custom",
+      "Solo color y forma — sin texto ni logo, puro arte geométrico o de color",
+    ],
+  },
+  // P5 — Relación entre elementos (superposición, jerarquía)
+  {
+    question: "¿Cómo se relacionan los elementos entre sí?",
+    options: [
+      "Un elemento encima de todo — el resto es fondo que lo sostiene",
+      "Varios elementos al mismo nivel — sin jerarquía, todos compiten igual",
+      "Capas superpuestas — profundidad, como si hubiera elementos detrás de otros",
+      "Fluye de una zona a otra — el diseño entra por un lado y sale por el otro",
+    ],
+  },
+  // P6 — Color y trazo específico
+  {
+    question: "¿Cómo son los colores y el trazo?",
+    options: [
+      "Colores sólidos planos — sin degradado, bordes definidos, estilo gráfico",
+      "Degradados suaves — los colores se funden entre sí, sin bordes duros",
+      "Trazos finos y precisos — líneas delgadas, detalle técnico, estilo ilustración",
+      "Manchas y texturas orgánicas — pinceladas, salpicaduras, estilo mural",
+    ],
+  },
+  // P7 — El visor como ancla (específico del EDGE)
+  {
+    question: "El visor dorado del casco — ¿cómo lo usamos?",
+    options: [
+      "Es el ancla — construimos el diseño alrededor del dorado, lo potenciamos",
+      "Contraste — usamos colores que choquen con el dorado para tensión visual",
+      "Lo ignoramos — el diseño vive en el shell, el visor es solo funcional",
+    ],
+  },
+  // P8 — Paleta reactiva a la referencia
+  {
+    question: "¿Cómo manejamos el color base?",
+    options: [
+      "Mantenemos los colores de la referencia que subí — esa es la paleta",
+      "Tomamos 1 color de la referencia y lo combinamos con negro o blanco",
+      "Paleta nueva — lo que subí es solo inspiración de forma, no de color",
+    ],
+  },
+  // P9 — Escena (fondo dinámico)
+  {
+    question: "¿Dónde va a vivir esta imagen cuando la veas terminada?",
+    options: [
+      "Estudio fondo negro — producto puro, sin distracción, para catálogo",
+      "Garage / taller — luz cálida, ambiente real, para redes sociales",
+      "Pista de carreras — luz de día, contexto de competencia, dinámico",
+      "Calle urbana — ciudad de noche, bokeh, estilo editorial",
+    ],
+  },
 ];
 
 export async function POST(request) {
@@ -54,19 +136,31 @@ export async function POST(request) {
     const response = await client.messages.create({
       model: MODEL,
       max_tokens: 600,
-      system: `Sos un entrevistador experto en diseño de cascos de moto custom. Tu trabajo es armar un brief de diseño haciendo preguntas de OPCIÓN MÚLTIPLE, UNA a la vez.
+      system: `Sos un director de arte que entrevista al cliente para diseñar su casco de moto custom. Hacés preguntas de OPCIÓN MÚLTIPLE, UNA a la vez, máximo 9 preguntas en total.
 
-Reglas:
-- Cada pregunta debe PROFUNDIZAR y RELACIONARSE con lo que la persona ya respondió (ej. si eligió "Off-road", preguntá por el terreno; si eligió "Fibra de carbono", preguntá si es real o efecto pintado).
-- Cubrí progresivamente: tipo de casco, uso, acabado/textura, estilo, paleta de color, un detalle especial (visor, logo, gráficos, número), y canal de publicación.
-- MUY IMPORTANTE: si ya hay una referencia/brandbook analizado, tu PRIMERA pregunta DEBE mencionar explícitamente lo que se detectó en la imagen (ej. "Vi que tu referencia es estilo graffiti neón con amarillo dominante — ¿querés mantener esa intensidad o bajarla un poco?"). NO preguntes lo que la referencia ya define (si ya hay paleta, no preguntes el color — preguntá cómo aplicarla). Cada pregunta debe sentirse conectada a la imagen.
-- Hacé entre 5 y 8 preguntas en total. Cuando ya tengas suficiente para un brief sólido, marcá "done": true.
-- Las opciones deben ser 3 a 5, cortas (1-3 palabras).
-- Adaptá el lenguaje a la persona (${persona || "cliente"}).
+REGLA CENTRAL: Cada opción debe describir CÓMO SE VA A VER el resultado visual — no palabras abstractas como "agresivo" o "minimalista". El cliente tiene que poder imaginarse el casco al leer cada opción.
 
-Respondé ÚNICAMENTE con un objeto JSON válido, sin texto extra ni markdown, con esta forma:
+Orden de preguntas (seguilo):
+1. Ocasión del casco (competencia / uso diario / colección / presentación de marca)
+2. Dónde vive el diseño (todo el casco / solo laterales / frente+spoiler / un solo lado asimétrico)
+3. Densidad visual (limpio con espacio / balanceado / all-over denso)
+4. Elemento protagonista (logo grande / número racing / ilustración custom / solo color y forma)
+5. Relación entre elementos (uno encima de todo / todos al mismo nivel / capas superpuestas / fluye de una zona a otra)
+6. Color y trazo (sólidos planos / degradados suaves / trazos finos precisos / manchas orgánicas)
+7. El visor como ancla (construimos alrededor del dorado / contraste con el dorado / lo ignoramos)
+8. Paleta (mantenemos la referencia / tomamos 1 color y combinamos / paleta nueva)
+9. Escena final (estudio fondo negro / garage luz cálida / pista de día / calle urbana de noche)
+
+MUY IMPORTANTE:
+- Si hay imagen de referencia analizada, la PRIMERA pregunta menciona lo que Claude detectó y pregunta cómo usarlo. NO preguntes lo que la referencia ya define.
+- El modelo de casco YA fue elegido en el paso anterior — NO lo preguntes.
+- Las opciones deben tener 8-15 palabras cada una, describiendo el resultado visual concreto.
+- Cuando tengas las 9 respuestas (o antes si ya es suficiente), marcá done: true.
+- Adaptá el tono a: ${persona || "cliente"}.
+
+Respondé ÚNICAMENTE con JSON válido, sin markdown:
 {"question":"...","options":["...","..."],"done":false}
-Cuando done sea true: {"done":true,"brief":{"tipoCasco":"...","uso":"...","acabado":"...","estilo":"...","paleta":"...","extra":"...","channel":"..."}}`,
+Cuando done: {"done":true,"brief":{"ocasion":"...","composicion":"...","densidad":"...","protagonista":"...","jerarquia":"...","trazo":"...","visor":"...","paleta":"...","escena":"..."}}`,
       messages: [
         {
           role: "user",
