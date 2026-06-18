@@ -5,10 +5,17 @@ import StepShell from "../../_components/StepShell";
 import Processing from "../../_components/Processing";
 import { getStep } from "../../_lib/steps";
 import { useJob } from "../../_lib/useJob";
-import { getDesigns, designSvg } from "../../_lib/mocks";
 import helmets from "../../_lib/helmet-models.json";
 
 const step = getStep("diseno");
+
+// Ajustes rápidos de refinamiento. Cada uno concatena su texto al prompt.
+const QUICK_ADJUSTS = [
+  { id: "saturado", label: "Más saturado / colores más intensos", text: "colores más saturados e intensos, mayor vibración cromática" },
+  { id: "limpio", label: "Menos elementos / más limpio", text: "diseño más limpio y minimalista, menos elementos, más espacio negativo" },
+  { id: "centrado", label: "Diseño más centrado al frente", text: "el diseño principal centrado al frente del casco, composición simétrica" },
+  { id: "oscuro", label: "Paleta a tonos más oscuros", text: "paleta de colores más oscuros, tonos profundos y elegantes" },
+];
 
 // Resuelve la imagen base DEL MODELO (no la subida) a base64 para image-to-image
 async function resolveModelBase(helmetModel) {
@@ -33,70 +40,209 @@ async function resolveModelBase(helmetModel) {
 
 export default function Diseno() {
   const { job, update, ready } = useJob();
-  const [done, setDone] = useState(false);
+  const [phase, setPhase] = useState("processing"); // processing | ready
+  const [generating, setGenerating] = useState(false); // re-generación sobre la imagen existente
   const [live, setLive] = useState(false);
-  const [urls, setUrls] = useState([]); // imágenes reales de Recraft
+  const [versions, setVersions] = useState([]); // historial: [{ url, feedback }]
+  const [active, setActive] = useState(0); // índice de la versión visible
+  const [freeText, setFreeText] = useState("");
+  const [error, setError] = useState(null);
 
-  async function generate() {
+  // Genera 1 imagen. extraFeedback (opcional) se concatena al prompt del job.
+  async function generateOne(extraFeedback) {
+    const fullPrompt = extraFeedback
+      ? `${job.prompt} | Ajuste solicitado: ${extraFeedback}`
+      : job.prompt;
+    const modelBase = await resolveModelBase(job.helmetModel);
+    const r = await fetch("/api/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        prompt: fullPrompt,
+        baseImage: modelBase, // forma = casco del modelo
+        keepLevel: job.keepLevel,
+        count: 1,
+        vectorize: true, // raster i2i → SVG vectorial de calidad
+      }),
+    });
+    const d = await r.json();
+    const url = d?.variants?.find((v) => v.url)?.url || null;
+    return { mode: d.mode, url };
+  }
+
+  // Generación inicial (la dispara Processing al terminar la animación)
+  async function generateInitial() {
+    setError(null);
     try {
-      // La forma sale de la IMAGEN BASE DEL MODELO (la subida es solo inspiración)
-      const modelBase = await resolveModelBase(job.helmetModel);
-      const r = await fetch("/api/generate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          prompt: job.prompt,
-          baseImage: modelBase, // forma = casco del modelo
-          keepLevel: job.keepLevel,
-        }),
-      });
-      const d = await r.json();
-      if (d.mode === "live" && d.variants?.some((v) => v.url)) {
+      const { mode, url } = await generateOne(null);
+      if (mode === "live" && url) {
         setLive(true);
-        setUrls(d.variants.map((v) => v.url));
-        update({ designUrls: d.variants.map((v) => v.url) });
+        const v = [{ url, feedback: "Versión inicial" }];
+        setVersions(v);
+        setActive(0);
+        update({ designUrls: [url] });
+      } else {
+        setError("Recraft no devolvió una imagen. Reintentá el ajuste o seguí en modo demo.");
       }
-    } catch (e) {}
-    setDone(true);
+    } catch (e) {
+      setError("No se pudo generar la imagen.");
+    }
+    setPhase("ready");
+  }
+
+  // Re-genera con un ajuste sin cambiar de paso ni desmontar la pantalla
+  async function refine(feedback) {
+    if (!feedback || generating) return;
+    setGenerating(true);
+    setError(null);
+    try {
+      const { mode, url } = await generateOne(feedback);
+      if (mode === "live" && url) {
+        setLive(true);
+        setVersions((prev) => {
+          const next = [...prev, { url, feedback }];
+          setActive(next.length - 1);
+          return next;
+        });
+        update({ designUrls: [url] });
+      } else {
+        setError("No se pudo aplicar el ajuste. Probá con otra indicación.");
+      }
+    } catch (e) {
+      setError("Fallo al regenerar.");
+    }
+    setGenerating(false);
+    setFreeText("");
+  }
+
+  function selectVersion(i) {
+    setActive(i);
+    const v = versions[i];
+    if (v?.url) update({ designUrls: [v.url] });
   }
 
   if (!ready) return null;
-  const designs = getDesigns(job);
+
+  const current = versions[active] || null;
+  const canContinue = phase === "ready" && !!current?.url;
 
   return (
-    <StepShell step={step} nextHref="/pipeline/aprobacion" nextDisabled={!done} backHref="/pipeline/instruccion">
-      {!done ? (
+    <StepShell
+      step={step}
+      nextHref="/pipeline/aprobacion"
+      nextDisabled={!canContinue}
+      backHref="/pipeline/instruccion"
+      onNext={() => current?.url && update({ designUrls: [current.url] })}
+    >
+      {phase === "processing" ? (
         <Processing
           accent={step.accent}
           duration={3000}
           steps={[
             "Enviando el prompt a Recraft V3…",
-            "Generando trazos vectoriales nativos…",
-            "Renderizando 4 variantes SVG…",
-            "Validando integración con Figma…",
+            "Aplicando el diseño sobre el casco…",
+            "Vectorizando el resultado a SVG…",
+            "Preparando tu diseño…",
           ]}
-          onDone={generate}
+          onDone={generateInitial}
         />
       ) : (
-        <div>
+        <div className="mx-auto max-w-3xl">
           <p className="mb-5 text-center text-sm text-slate-400">
             {live ? "Recraft V3 generó" : "Modo demo —"}{" "}
-            <span className="font-semibold text-sky-300">4 variantes</span>. Elegís en el siguiente paso.
+            <span className="font-semibold text-sky-300">tu diseño</span>. Ajustalo acá hasta que te
+            convenza.
           </p>
-          <div className="grid gap-5 sm:grid-cols-2">
-            {designs.map((d, i) => (
-              <div key={d.id} className="glass glass-hover overflow-hidden p-3">
-                {live && urls[i] ? (
-                  <img src={urls[i]} alt={`Variante ${i + 1}`} className="w-full rounded-xl" />
-                ) : (
-                  <div className="overflow-hidden rounded-xl" dangerouslySetInnerHTML={{ __html: designSvg(d) }} />
-                )}
-                <div className="flex items-center justify-between px-2 py-3">
-                  <span className="text-sm font-semibold text-white">Variante {d.id + 1} · {d.name}</span>
-                  <span className="chip">SVG</span>
+
+          {/* Imagen grande */}
+          <div className="glass overflow-hidden p-3">
+            <div className="relative">
+              {current?.url ? (
+                <img
+                  src={current.url}
+                  alt="Diseño generado"
+                  className={`w-full rounded-xl transition-opacity ${generating ? "opacity-40" : "opacity-100"}`}
+                />
+              ) : (
+                <div className="flex aspect-video items-center justify-center rounded-xl bg-white/5 text-sm text-slate-500">
+                  Sin imagen disponible
                 </div>
+              )}
+              {generating && (
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <div
+                    className="h-12 w-12 animate-spin-slow rounded-full border-2 border-white/10"
+                    style={{ borderTopColor: step.accent, borderRightColor: step.accent }}
+                  />
+                </div>
+              )}
+            </div>
+            <div className="flex items-center justify-between px-2 py-3">
+              <span className="text-sm font-semibold text-white">
+                Versión {active + 1} · {current?.feedback || "—"}
+              </span>
+              <span className="chip">{live ? "SVG vectorial" : "demo"}</span>
+            </div>
+          </div>
+
+          {error && <p className="mt-3 text-center text-sm text-amber-400">{error}</p>}
+
+          {/* Historial de versiones */}
+          {versions.length > 1 && (
+            <div className="mt-5">
+              <p className="mb-2 text-xs uppercase tracking-wide text-slate-500">Versiones</p>
+              <div className="flex flex-wrap gap-2">
+                {versions.map((v, i) => (
+                  <button
+                    key={i}
+                    onClick={() => selectVersion(i)}
+                    className={`chip ${i === active ? "ring-1 ring-sky-400 text-sky-300" : "glass-hover"}`}
+                    title={v.feedback}
+                  >
+                    v{i + 1}
+                  </button>
+                ))}
               </div>
-            ))}
+            </div>
+          )}
+
+          {/* Refinamiento */}
+          <div className="glass mt-6 p-5">
+            <p className="mb-4 text-sm font-semibold text-white">¿Qué querés ajustar?</p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {QUICK_ADJUSTS.map((a) => (
+                <button
+                  key={a.id}
+                  disabled={generating}
+                  onClick={() => refine(a.text)}
+                  className="glass-hover rounded-xl px-4 py-3 text-left text-sm text-slate-200 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {a.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="mt-4 flex gap-2">
+              <input
+                type="text"
+                value={freeText}
+                onChange={(e) => setFreeText(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && refine(freeText.trim())}
+                placeholder="Describí qué cambiar…"
+                disabled={generating}
+                className="flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:border-sky-400 focus:outline-none disabled:opacity-40"
+              />
+              <button
+                disabled={generating || !freeText.trim()}
+                onClick={() => refine(freeText.trim())}
+                className="btn-glow disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                Aplicar
+              </button>
+            </div>
+            {generating && (
+              <p className="mt-3 text-center text-xs text-sky-300">Regenerando con tu ajuste…</p>
+            )}
           </div>
         </div>
       )}

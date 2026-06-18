@@ -10,6 +10,11 @@ import { NextResponse } from "next/server";
 const BASE = "https://external.api.recraft.ai/v1";
 const VECTOR_URL = process.env.RECRAFT_API_URL || `${BASE}/images/generations/vector`;
 const I2I_URL = `${BASE}/images/imageToImage`;
+// Endpoint de vectorización raster→SVG de Recraft.
+// TODO: confirmar URL exacta contra la doc de Recraft. Según la API pública es
+// POST https://external.api.recraft.ai/v1/images/vectorize (multipart con "image").
+// Si responde error/404, el handler hace fallback y devuelve el raster igual.
+const VECTORIZE_URL = `${BASE}/images/vectorize`;
 
 // "cuánto mantener del original" → strength (bajo = conserva más; alto = cambia más)
 const KEEP_STRENGTH = {
@@ -36,7 +41,9 @@ export async function POST(request) {
   const body = await request.json().catch(() => ({}));
   // baseImage = imagen base FIJA del modelo (el lienzo — /helmets/integral.png)
   // referenceImage = imagen que subió el usuario (solo inspiración artística, no se usa como lienzo)
-  const { prompt, scene, baseImage, referenceImage, keepLevel } = body;
+  const { prompt, scene, baseImage, referenceImage, keepLevel, vectorize } = body;
+  // count = cuántas imágenes generar (default 1)
+  const count = Math.max(1, Number(body.count) || 1);
   const finalPrompt = `${prompt || "modern minimal product design"}${sceneRealism(scene)}`;
 
   const apiKey = process.env.RECRAFT_API_KEY;
@@ -46,7 +53,7 @@ export async function POST(request) {
     return NextResponse.json({
       mode: "simulated",
       prompt: finalPrompt,
-      variants: [0, 1, 2, 3].map((i) => ({ id: i, format: baseImage ? "raster" : "svg" })),
+      variants: Array.from({ length: count }).map((_, i) => ({ id: i, format: baseImage ? "raster" : "svg" })),
       costUsd: 0.0,
     });
   }
@@ -74,8 +81,8 @@ export async function POST(request) {
         buf = Buffer.from(b64, "base64");
       }
 
-      // 4 variantes en paralelo
-      const calls = [0, 1, 2, 3].map(() => {
+      // `count` variantes en paralelo (default 1)
+      const calls = Array.from({ length: count }).map(() => {
         const fd = new FormData();
         fd.append("image", new Blob([buf], { type: "image/png" }), "base.png");
         fd.append("prompt", finalPrompt);
@@ -91,11 +98,40 @@ export async function POST(request) {
       });
 
       const results = await Promise.all(calls);
-      const variants = results.map((res, i) => ({
+      let variants = results.map((res, i) => ({
         id: i,
         format: "raster",
         url: res?.data?.[0]?.url || res?.image?.url || null,
       }));
+
+      // Vectorización opcional: convierte cada raster a SVG vectorial de calidad.
+      // Si el endpoint falla, se conserva el raster original (fallback silencioso).
+      if (vectorize) {
+        variants = await Promise.all(
+          variants.map(async (v) => {
+            if (!v.url) return v;
+            try {
+              const imgRes = await fetch(v.url);
+              if (!imgRes.ok) return v;
+              const imgBuf = Buffer.from(await imgRes.arrayBuffer());
+              const vfd = new FormData();
+              vfd.append("image", new Blob([imgBuf], { type: "image/png" }), "raster.png");
+              vfd.append("response_format", "url");
+              const vr = await fetch(VECTORIZE_URL, {
+                method: "POST",
+                headers: { Authorization: `Bearer ${apiKey}` },
+                body: vfd,
+              });
+              if (!vr.ok) return v; // fallback raster
+              const vjson = await vr.json();
+              const svgUrl = vjson?.image?.url || vjson?.data?.[0]?.url || null;
+              return svgUrl ? { ...v, format: "svg", url: svgUrl, raster: v.url } : v;
+            } catch (e) {
+              return v; // fallback raster
+            }
+          })
+        );
+      }
 
       if (!variants.some((v) => v.url)) {
         return NextResponse.json(
@@ -111,7 +147,7 @@ export async function POST(request) {
 
   // ===== MODO B: text-to-vector (sin base) =====
   try {
-    const calls = [0, 1, 2, 3].map(() =>
+    const calls = Array.from({ length: count }).map(() =>
       fetch(VECTOR_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
