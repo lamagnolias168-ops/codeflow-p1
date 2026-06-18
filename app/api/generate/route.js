@@ -59,7 +59,12 @@ export async function POST(request) {
 
       // Si es ruta local (/helmets/...) la leemos del filesystem; si es base64 la usamos directo
       let buf;
-      if (String(baseImage).startsWith("/")) {
+      if (String(baseImage).startsWith("http")) {
+        // URL de Supabase Storage → fetch → buffer
+        const res = await fetch(String(baseImage));
+        if (!res.ok) throw new Error(`No se pudo descargar la imagen base: ${res.status}`);
+        buf = Buffer.from(await res.arrayBuffer());
+      } else if (String(baseImage).startsWith("/")) {
         const fs = await import("fs/promises");
         const path = await import("path");
         const filePath = path.join(process.cwd(), "public", baseImage);
