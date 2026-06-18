@@ -34,7 +34,9 @@ function sceneRealism(scene) {
 
 export async function POST(request) {
   const body = await request.json().catch(() => ({}));
-  const { prompt, scene, baseImage, keepLevel } = body;
+  // baseImage = imagen base FIJA del modelo (el lienzo — /helmets/integral.png)
+  // referenceImage = imagen que subió el usuario (solo inspiración artística, no se usa como lienzo)
+  const { prompt, scene, baseImage, referenceImage, keepLevel } = body;
   const finalPrompt = `${prompt || "modern minimal product design"}${sceneRealism(scene)}`;
 
   const apiKey = process.env.RECRAFT_API_KEY;
@@ -49,12 +51,23 @@ export async function POST(request) {
     });
   }
 
-  // ===== MODO A: image-to-image sobre el casco base =====
+  // ===== MODO A: image-to-image sobre la imagen base del MODELO (el lienzo) =====
+  // baseImage es la ruta del modelo (/helmets/integral.png) → se lee como archivo local
   if (baseImage) {
     try {
       const strength = KEEP_STRENGTH[keepLevel] ?? 0.45;
-      const b64 = String(baseImage).includes(",") ? String(baseImage).split(",")[1] : baseImage;
-      const buf = Buffer.from(b64, "base64");
+
+      // Si es ruta local (/helmets/...) la leemos del filesystem; si es base64 la usamos directo
+      let buf;
+      if (String(baseImage).startsWith("/")) {
+        const fs = await import("fs/promises");
+        const path = await import("path");
+        const filePath = path.join(process.cwd(), "public", baseImage);
+        buf = await fs.readFile(filePath);
+      } else {
+        const b64 = String(baseImage).includes(",") ? String(baseImage).split(",")[1] : baseImage;
+        buf = Buffer.from(b64, "base64");
+      }
 
       // 4 variantes en paralelo
       const calls = [0, 1, 2, 3].map(() => {

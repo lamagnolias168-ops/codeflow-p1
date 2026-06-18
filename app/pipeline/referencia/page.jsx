@@ -61,13 +61,15 @@ export default function Referencia() {
   }
 
   function handleNext() {
+    const selectedHelmet = helmets.models.find((m) => m.id === model);
     update({
       persona,
       referenceMode: mode,
       referenceAnalysis: analysis,
       helmetModel: model,
-      baseImage: preview, // el casco real → base para image-to-image
-      keepLevel, // cuánto del original mantener
+      baseImage: selectedHelmet?.imagen_base || null, // imagen base FIJA del modelo = el lienzo
+      referenceImage: preview, // imagen del usuario = solo inspiración artística
+      keepLevel,
     });
   }
 
