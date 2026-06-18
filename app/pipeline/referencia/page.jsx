@@ -117,7 +117,7 @@ export default function Referencia() {
               )}
               <input type="file" accept="image/*" className="hidden" onChange={onFile} />
             </label>
-            <p className="mt-2 text-center text-xs text-slate-500">Opcional — podés continuar sin subir nada.</p>
+            <p className="mt-2 text-center text-xs text-slate-500">Opcional. Esta imagen es solo <b>inspiración del arte/estilo</b> — la <b>forma</b> del casco la define el modelo que elijas abajo.</p>
           </div>
 
           <div className="glass p-5">

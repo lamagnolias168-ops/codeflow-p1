@@ -6,8 +6,30 @@ import Processing from "../../_components/Processing";
 import { getStep } from "../../_lib/steps";
 import { useJob } from "../../_lib/useJob";
 import { getDesigns, designSvg } from "../../_lib/mocks";
+import helmets from "../../_lib/helmet-models.json";
 
 const step = getStep("diseno");
+
+// Resuelve la imagen base DEL MODELO (no la subida) a base64 para image-to-image
+async function resolveModelBase(helmetModel) {
+  const m = helmets.models.find((x) => x.id === helmetModel);
+  if (!m?.imagen_base) return null;
+  try {
+    const url = m.imagen_base.startsWith("http")
+      ? m.imagen_base
+      : window.location.origin + m.imagen_base;
+    const resp = await fetch(url);
+    if (!resp.ok) return null;
+    const blob = await resp.blob();
+    return await new Promise((res) => {
+      const fr = new FileReader();
+      fr.onload = () => res(fr.result);
+      fr.readAsDataURL(blob);
+    });
+  } catch (e) {
+    return null;
+  }
+}
 
 export default function Diseno() {
   const { job, update, ready } = useJob();
@@ -17,12 +39,14 @@ export default function Diseno() {
 
   async function generate() {
     try {
+      // La forma sale de la IMAGEN BASE DEL MODELO (la subida es solo inspiración)
+      const modelBase = await resolveModelBase(job.helmetModel);
       const r = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           prompt: job.prompt,
-          baseImage: job.baseImage,
+          baseImage: modelBase, // forma = casco del modelo
           keepLevel: job.keepLevel,
         }),
       });

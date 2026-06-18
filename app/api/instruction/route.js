@@ -10,18 +10,15 @@ import helmets from "../../_lib/helmet-models.json";
 const PROMPT_MODEL = process.env.PROMPT_MODEL || "claude-sonnet-4-6";
 
 // Geometría del casco: la forma DEBE ser exacta + zonas que no se tocan
-function helmetLayer(helmetModel, analysis) {
+function helmetLayer(helmetModel) {
   const m = (helmets.models || []).find((x) => x.id === helmetModel);
   if (!m) return "";
   const pm = m.prompt_maestro || {};
-  // Especificos detectados en la imagen (visor, marca/logos) que NO se tocan
-  const specifics = [];
-  if (analysis?.visor) specifics.push(`visor: ${analysis.visor}`);
-  if (analysis?.marca_detectada) specifics.push(`logos/marca: ${analysis.marca_detectada}`);
-  const noTocarExtra = specifics.length ? ` Además, conservar idénticos: ${specifics.join("; ")}.` : "";
+  // La forma, el visor y los logos vienen de la IMAGEN BASE del modelo (image-to-image),
+  // por eso acá solo van las reglas de qué hacer / qué no tocar.
   return `FORMA/SUJETO: ${pm.forma || "mantener la forma exacta del casco " + m.nombre}
 HACER: ${pm.hacer || "aplicar el diseño en " + m.superficies_disenables.join(", ")}
-NO TOCAR: ${pm.no_tocar || m.zonas_no_tocar.join(", ")}.${noTocarExtra}
+NO TOCAR: ${pm.no_tocar || m.zonas_no_tocar.join(", ")}.
 Forma de referencia: ${m.prompt_base}.`;
 }
 
@@ -34,7 +31,7 @@ function styleLayer(brief, referenceMode, analysis) {
       return `ESTILO Y MARCA (de la referencia, ESTRICTO — no alterar): paleta exacta [${paleta}], tipografía "${analysis.tipografia || ""}", logo: ${analysis.logo || ""}. Bloqueado: ${bloq}. Solo cambia la disposición sobre el casco.`;
     }
     const paleta = (analysis.paleta_aprox || []).join(", ");
-    return `ESTILO (detectado de la imagen de referencia): ${analysis.estilo || ""}, mood ${analysis.mood || ""}, paleta [${paleta}]. Inspiración base del diseño. ${analysis.recomendacion_diseno || ""}`;
+    return `INSPIRACIÓN ARTÍSTICA (de la imagen subida — SOLO el estilo/arte, NO la forma del casco): ${analysis.estilo || ""}, mood ${analysis.mood || ""}, paleta [${paleta}]. ${analysis.recomendacion_diseno || ""}`;
   }
   // sin referencia: el estilo viene de la entrevista
   return `ESTILO (de la entrevista): ${brief.estilo || "—"}, paleta ${brief.paleta || "—"}, acabado ${brief.acabado || "—"}.`;
@@ -47,7 +44,7 @@ function localPrompt(brief = {}) {
 export async function POST(request) {
   const body = await request.json().catch(() => ({}));
   const brief = body.brief || {};
-  const helmet = helmetLayer(body.helmetModel, body.referenceAnalysis);
+  const helmet = helmetLayer(body.helmetModel);
   const style = styleLayer(brief, body.referenceMode, body.referenceAnalysis);
   const interview = Array.isArray(body.interview) && body.interview.length
     ? "Respuestas de la entrevista:\n" + body.interview.map((a) => `- ${a.question} → ${a.answer}`).join("\n")

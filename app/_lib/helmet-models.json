@@ -7,6 +7,7 @@
     {
       "id": "integral",
       "nombre": "Integral (Full-Face)",
+      "imagen_base": "/helmets/integral.png",
       "descripcion": "Casco cerrado de cara completa, máxima protección. La superficie más grande para diseñar.",
       "silueta": "Cubierta continua de una sola pieza, mentonera fija sólida, pantalla curva amplia, perfil aerodinámico deportivo.",
       "rasgos_clave": [
