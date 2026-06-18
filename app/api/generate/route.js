@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
 
+// Dale más aire a la función: la vectorización de Recraft sola tarda ~8s.
+// (En plan Hobby Vercel topa en 10s; en Pro respeta este valor.)
+export const maxDuration = 60;
+
 // PASO 4 — Generación de diseño con Recraft.
 // DOS modos:
 //   A) image-to-image: si llega una imagen base (el casco EDGE) → aplica el

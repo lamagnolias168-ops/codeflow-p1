@@ -62,7 +62,9 @@ export default function Diseno() {
         baseImage: modelBase, // forma = casco del modelo
         keepLevel: job.keepLevel,
         count: 1,
-        vectorize: true, // raster i2i → SVG vectorial de calidad
+        // vectorize se hace al APROBAR, no acá: vectorizar inline (+8s) excede
+        // el timeout de 10s de la función serverless y rompe la generación.
+        vectorize: false,
       }),
     });
     const d = await r.json();
@@ -181,7 +183,7 @@ export default function Diseno() {
               <span className="text-sm font-semibold text-white">
                 Versión {active + 1} · {current?.feedback || "—"}
               </span>
-              <span className="chip">{live ? "SVG vectorial" : "demo"}</span>
+              <span className="chip">{live ? "imagen real" : "demo"}</span>
             </div>
           </div>
 
