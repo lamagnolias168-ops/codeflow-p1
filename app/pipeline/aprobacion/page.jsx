@@ -29,6 +29,8 @@ export default function Aprobacion() {
   const [regenerating, setRegenerating] = useState(false);
   const [refined, setRefined] = useState(null); // {url} o null
   const [round, setRound] = useState(0);
+  const [vectorizing, setVectorizing] = useState(false);
+  const [vector, setVector] = useState(null); // {svgUrl} | {error} | null
 
   if (!ready) return null;
   const designs = getDesigns(job);
@@ -59,6 +61,45 @@ export default function Aprobacion() {
     }
     setRound((n) => n + 1);
     setRegenerating(false);
+  }
+
+  // URL del raster aprobado (refinado si existe, si no la base elegida).
+  const approvedRaster = refined?.url || job.designUrls?.[selected] || null;
+
+  // La vectorización (~10.8s) corre en una Supabase Edge Function, NO en Vercel:
+  // en Vercel Hobby el límite de 10s la cortaría. La URL es configurable por env;
+  // por defecto apunta a la function ya deployada.
+  const VECTORIZE_ENDPOINT =
+    process.env.NEXT_PUBLIC_VECTORIZE_URL ||
+    "https://jsfxjqrruwndvzgzqfna.supabase.co/functions/v1/vectorize-helmet";
+
+  async function vectorize() {
+    if (!approvedRaster) return;
+    setVectorizing(true);
+    setVector(null);
+    try {
+      const r = await fetch(VECTORIZE_ENDPOINT, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ imageUrl: approvedRaster }),
+      });
+      const d = await r.json();
+      if (d?.svgUrl) {
+        setVector({ svgUrl: d.svgUrl });
+        update({ designSvg: d.svgUrl });
+      } else {
+        // Sin key (simulado) o fallo controlado: dejamos el raster como entregable.
+        setVector({
+          error:
+            d?.mode === "simulated"
+              ? "Modo demo — con RECRAFT_API_KEY se genera el SVG real. El raster queda como entregable."
+              : d?.error || "No se pudo vectorizar. El raster queda como entregable.",
+        });
+      }
+    } catch (e) {
+      setVector({ error: "No se pudo vectorizar. El raster queda como entregable." });
+    }
+    setVectorizing(false);
   }
 
   function approve() {
@@ -178,6 +219,56 @@ export default function Aprobacion() {
           <p className="mt-3 text-center text-xs text-slate-500">
             Cuando estés conforme, tocá "Aprobar imagen final" abajo.
           </p>
+
+          {/* ----- Vectorización para producción (raster → SVG) ----- */}
+          <div className="mt-5 border-t border-white/10 pt-5">
+            <p className="label-mono mb-2">Producción</p>
+            <p className="mb-3 text-xs text-slate-400">
+              Convertí el diseño aprobado en un SVG vectorial, listo para impresión y troquelado.
+            </p>
+
+            {vectorizing ? (
+              <div className="flex items-center justify-center gap-3 rounded-xl bg-black/40 px-4 py-4">
+                <div
+                  className="h-6 w-6 rounded-full border-2 border-white/10 animate-spin-slow"
+                  style={{ borderTopColor: step.accent, borderRightColor: step.accent }}
+                />
+                <span className="font-mono text-xs text-sky-300">Vectorizando… (~8s)</span>
+              </div>
+            ) : (
+              <button
+                onClick={vectorize}
+                disabled={!approvedRaster}
+                className={`btn-glow w-full ${!approvedRaster ? "opacity-40" : ""}`}
+              >
+                🔷 Vectorizar para producción (SVG)
+              </button>
+            )}
+
+            {vector?.svgUrl && (
+              <div className="mt-4">
+                <div className="overflow-hidden rounded-xl border border-white/10 bg-white/[0.03] p-2">
+                  <img src={vector.svgUrl} alt="Diseño vectorizado (SVG)" className="w-full rounded-lg" />
+                </div>
+                <a
+                  href={vector.svgUrl}
+                  download="diseno-produccion.svg"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 block w-full rounded-xl border border-emerald-400/40 bg-emerald-400/10 px-4 py-2.5 text-center text-sm font-semibold text-emerald-200 transition hover:bg-emerald-400/20"
+                >
+                  ⬇ Descargar SVG
+                </a>
+                <p className="mt-2 text-center text-xs text-emerald-300/70">SVG guardado en el proyecto.</p>
+              </div>
+            )}
+
+            {vector?.error && (
+              <p className="mt-3 rounded-lg bg-amber-400/10 px-3 py-2 text-center text-xs text-amber-300">
+                {vector.error}
+              </p>
+            )}
+          </div>
         </div>
       </div>
     </StepShell>

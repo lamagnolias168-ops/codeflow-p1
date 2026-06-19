@@ -41,7 +41,12 @@
       ],
       "superficies_disenables": ["shell superior", "laterales", "mentonera abatible"],
       "zonas_no_tocar": ["bisagra", "botón de apertura", "visor", "costura de la mentonera"],
-      "prompt_base": "modular flip-up touring motorcycle helmet, full-face shape with a clearly visible horizontal hinge seam separating the liftable chin bar, front center chin release button, drop-down internal sun visor, slightly bulkier touring silhouette, three-quarter front angle"
+      "prompt_base": "modular flip-up touring motorcycle helmet, full-face shape with a clearly visible horizontal hinge seam separating the liftable chin bar, front center chin release button, drop-down internal sun visor, slightly bulkier touring silhouette, three-quarter front angle",
+      "prompt_maestro": {
+        "forma": "Mantener el casco modular EXACTO de la base, con la costura/bisagra de la mentonera abatible intacta — no deformar la silueta ni cerrar la línea de separación.",
+        "hacer": "Aplicar el diseño en el shell superior, los laterales y la mentonera abatible; respetar la curvatura de la superficie y la línea de separación horizontal; integración realista con el material.",
+        "no_tocar": "bisagra, botón de apertura central, visor, costura de la mentonera, forma del casco."
+      }
     },
     {
       "id": "jet",
@@ -57,7 +62,12 @@
       ],
       "superficies_disenables": ["shell superior", "laterales", "nuca"],
       "zonas_no_tocar": ["borde frontal", "ribete inferior", "visor burbuja si aplica"],
-      "prompt_base": "open-face jet motorcycle helmet, three-quarter coverage with NO chin bar and a fully exposed open face, rounded compact retro cafe-racer shell covering crown ears and nape, optional flip-down bubble visor, vintage silhouette, side three-quarter angle"
+      "prompt_base": "open-face jet motorcycle helmet, three-quarter coverage with NO chin bar and a fully exposed open face, rounded compact retro cafe-racer shell covering crown ears and nape, optional flip-down bubble visor, vintage silhouette, side three-quarter angle",
+      "prompt_maestro": {
+        "forma": "Mantener el casco jet EXACTO de la base, abierto y SIN mentonera, shell redondeado compacto — no inventar mentonera ni cambiar la silueta retro.",
+        "hacer": "Aplicar el diseño en el shell superior, los laterales y la nuca; respetar la curvatura redondeada; integración realista con el material.",
+        "no_tocar": "borde frontal, ribete inferior, visor burbuja si aplica, forma abierta del casco."
+      }
     },
     {
       "id": "offroad",
@@ -73,7 +83,12 @@
       ],
       "superficies_disenables": ["shell superior", "laterales", "mentonera angular", "peak/visera"],
       "zonas_no_tocar": ["apertura de goggles", "tornillos del peak", "ventilaciones"],
-      "prompt_base": "off-road motocross motorcycle helmet, elongated aggressive angular extended chin bar, long prominent top sun peak visor, wide open goggle port with NO face shield, large sculpted vents, lightweight race silhouette, dynamic three-quarter angle"
+      "prompt_base": "off-road motocross motorcycle helmet, elongated aggressive angular extended chin bar, long prominent top sun peak visor, wide open goggle port with NO face shield, large sculpted vents, lightweight race silhouette, dynamic three-quarter angle",
+      "prompt_maestro": {
+        "forma": "Mantener el casco off-road EXACTO de la base, con la mentonera angular alargada y el peak/visera superior largo intactos, SIN pantalla — no acortar la mentonera ni agregar visor.",
+        "hacer": "Aplicar el diseño en el shell superior, los laterales, la mentonera angular y el peak/visera; respetar las superficies esculpidas; integración realista y agresiva de competición.",
+        "no_tocar": "apertura de goggles, tornillos del peak, ventilaciones, forma angular del casco."
+      }
     },
     {
       "id": "cross",
@@ -89,7 +104,12 @@
       ],
       "superficies_disenables": ["shell superior", "laterales", "mentonera", "peak"],
       "zonas_no_tocar": ["visor", "peak", "ventilaciones"],
-      "prompt_base": "adventure enduro dual-sport motorcycle helmet, hybrid silhouette combining an off-road top peak with a full-face clear flip-up visor, rugged adventure touring shape, large eye port, three-quarter angle"
+      "prompt_base": "adventure enduro dual-sport motorcycle helmet, hybrid silhouette combining an off-road top peak with a full-face clear flip-up visor, rugged adventure touring shape, large eye port, three-quarter angle",
+      "prompt_maestro": {
+        "forma": "Mantener el casco cross/enduro EXACTO de la base, híbrido: peak/visera superior MÁS pantalla abatible, forma dual-sport robusta — no quitar ni el peak ni el visor.",
+        "hacer": "Aplicar el diseño en el shell superior, los laterales, la mentonera y el peak; respetar la forma robusta de aventura; integración realista con el material.",
+        "no_tocar": "visor, peak, ventilaciones, forma dual-sport del casco."
+      }
     }
   ]
 }
