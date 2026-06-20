@@ -143,7 +143,7 @@ export default function Diseno() {
           steps={[
             "Enviando el prompt a Recraft V3…",
             "Aplicando el diseño sobre el casco…",
-            "Vectorizando el resultado a SVG…",
+            "Renderizando con realismo…",
             "Preparando tu diseño…",
           ]}
           onDone={generateInitial}

@@ -8,7 +8,10 @@ const DESIGN_THEMES = [
 ];
 
 export function getDesigns(job) {
-  return DESIGN_THEMES.map((t) => ({
+  // 1 sola variante (no 4): mostramos tantas como imágenes reales haya
+  // generado Recraft (designUrls). Por defecto, 1.
+  const n = Math.max(1, (job.designUrls || []).length);
+  return DESIGN_THEMES.slice(0, n).map((t) => ({
     ...t,
     brand: job.brand || "Tu Marca",
     product: job.product || "Producto",

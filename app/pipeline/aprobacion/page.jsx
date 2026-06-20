@@ -1,12 +1,35 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import StepShell from "../../_components/StepShell";
 import { getStep } from "../../_lib/steps";
 import { useJob } from "../../_lib/useJob";
 import { getDesigns, designSvg } from "../../_lib/mocks";
+import helmets from "../../_lib/helmet-models.json";
 
 const step = getStep("aprobacion");
+
+// Resuelve la imagen base DEL MODELO (el lienzo) para regenerar coherente
+// con lo aprobado — NO la imagen que subió el usuario (esa es solo inspiración).
+async function resolveModelBase(helmetModel) {
+  const m = helmets.models.find((x) => x.id === helmetModel);
+  if (!m?.imagen_base) return null;
+  try {
+    const url = m.imagen_base.startsWith("http")
+      ? m.imagen_base
+      : window.location.origin + m.imagen_base;
+    const resp = await fetch(url);
+    if (!resp.ok) return null;
+    const blob = await resp.blob();
+    return await new Promise((res) => {
+      const fr = new FileReader();
+      fr.onload = () => res(fr.result);
+      fr.readAsDataURL(blob);
+    });
+  } catch (e) {
+    return null;
+  }
+}
 
 const FEEDBACK_CHIPS = [
   "Más oscuro",
@@ -32,6 +55,14 @@ export default function Aprobacion() {
   const [vectorizing, setVectorizing] = useState(false);
   const [vector, setVector] = useState(null); // {svgUrl} | {error} | null
 
+  // Con 1 sola variante, saltamos el paso "elegir base" (no hay nada que elegir):
+  // el usuario ya eligió su diseño en /diseno.
+  useEffect(() => {
+    if (ready && selected === null && (job.designUrls?.length || 0) === 1) {
+      setSelected(0);
+    }
+  }, [ready, job.designUrls, selected]);
+
   if (!ready) return null;
   const designs = getDesigns(job);
 
@@ -44,13 +75,16 @@ export default function Aprobacion() {
     const ajustes = [...chips, text].filter(Boolean).join(", ");
     const basePrompt = job.prompt || "";
     try {
+      // Lienzo = imagen del MODELO (el casco), no la referencia del usuario.
+      const modelBase = await resolveModelBase(job.helmetModel);
       const r = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           prompt: `${basePrompt}\nAjustes solicitados: ${ajustes}`,
-          baseImage: job.baseImage,
+          baseImage: modelBase,
           keepLevel: job.keepLevel,
+          count: 1,
         }),
       });
       const d = await r.json();
@@ -264,9 +298,22 @@ export default function Aprobacion() {
             )}
 
             {vector?.error && (
-              <p className="mt-3 rounded-lg bg-amber-400/10 px-3 py-2 text-center text-xs text-amber-300">
-                {vector.error}
-              </p>
+              <div className="mt-3">
+                <p className="rounded-lg bg-amber-400/10 px-3 py-2 text-center text-xs text-amber-300">
+                  {vector.error}
+                </p>
+                {approvedRaster && (
+                  <a
+                    href={approvedRaster}
+                    download="diseno.png"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-3 block w-full rounded-xl border border-sky-400/40 bg-sky-400/10 px-4 py-2.5 text-center text-sm font-semibold text-sky-200 transition hover:bg-sky-400/20"
+                  >
+                    ⬇ Descargar imagen (PNG)
+                  </a>
+                )}
+              </div>
             )}
           </div>
         </div>
