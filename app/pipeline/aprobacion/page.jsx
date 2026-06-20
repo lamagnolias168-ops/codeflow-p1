@@ -9,26 +9,15 @@ import helmets from "../../_lib/helmet-models.json";
 
 const step = getStep("aprobacion");
 
-// Resuelve la imagen base DEL MODELO (el lienzo) para regenerar coherente
-// con lo aprobado — NO la imagen que subió el usuario (esa es solo inspiración).
-async function resolveModelBase(helmetModel) {
+// URL del casco del MODELO (el lienzo). Se manda como URL; el servidor la
+// descarga (sin CORS, sin demora) → image-to-image rápido y coherente con
+// lo aprobado. NO la imagen del usuario (esa es solo inspiración).
+function resolveModelBaseUrl(helmetModel) {
   const m = helmets.models.find((x) => x.id === helmetModel);
   if (!m?.imagen_base) return null;
-  try {
-    const url = m.imagen_base.startsWith("http")
-      ? m.imagen_base
-      : window.location.origin + m.imagen_base;
-    const resp = await fetch(url);
-    if (!resp.ok) return null;
-    const blob = await resp.blob();
-    return await new Promise((res) => {
-      const fr = new FileReader();
-      fr.onload = () => res(fr.result);
-      fr.readAsDataURL(blob);
-    });
-  } catch (e) {
-    return null;
-  }
+  return m.imagen_base.startsWith("http")
+    ? m.imagen_base
+    : (typeof window !== "undefined" ? window.location.origin : "") + m.imagen_base;
 }
 
 const FEEDBACK_CHIPS = [
@@ -76,7 +65,7 @@ export default function Aprobacion() {
     const basePrompt = job.prompt || "";
     try {
       // Lienzo = imagen del MODELO (el casco), no la referencia del usuario.
-      const modelBase = await resolveModelBase(job.helmetModel);
+      const modelBase = resolveModelBaseUrl(job.helmetModel);
       const r = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

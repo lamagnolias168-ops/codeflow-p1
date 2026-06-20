@@ -17,25 +17,16 @@ const QUICK_ADJUSTS = [
   { id: "oscuro", label: "Paleta a tonos más oscuros", text: "paleta de colores más oscuros, tonos profundos y elegantes" },
 ];
 
-// Resuelve la imagen base DEL MODELO (no la subida) a base64 para image-to-image
-async function resolveModelBase(helmetModel) {
+// Devuelve la URL del casco del MODELO (el lienzo). NO la convertimos a base64
+// en el navegador: la mandamos como URL y el SERVIDOR la descarga (sin CORS y
+// sin demora). Así siempre es image-to-image rápido (~7s, entra en el timeout),
+// no el text-to-vector lento (~11s) que rompía la generación.
+function resolveModelBaseUrl(helmetModel) {
   const m = helmets.models.find((x) => x.id === helmetModel);
   if (!m?.imagen_base) return null;
-  try {
-    const url = m.imagen_base.startsWith("http")
-      ? m.imagen_base
-      : window.location.origin + m.imagen_base;
-    const resp = await fetch(url);
-    if (!resp.ok) return null;
-    const blob = await resp.blob();
-    return await new Promise((res) => {
-      const fr = new FileReader();
-      fr.onload = () => res(fr.result);
-      fr.readAsDataURL(blob);
-    });
-  } catch (e) {
-    return null;
-  }
+  return m.imagen_base.startsWith("http")
+    ? m.imagen_base
+    : (typeof window !== "undefined" ? window.location.origin : "") + m.imagen_base;
 }
 
 export default function Diseno() {
@@ -53,7 +44,7 @@ export default function Diseno() {
     const fullPrompt = extraFeedback
       ? `${job.prompt} | Ajuste solicitado: ${extraFeedback}`
       : job.prompt;
-    const modelBase = await resolveModelBase(job.helmetModel);
+    const modelBase = resolveModelBaseUrl(job.helmetModel);
     const r = await fetch("/api/generate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
