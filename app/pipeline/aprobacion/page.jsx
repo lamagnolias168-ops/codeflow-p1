@@ -43,6 +43,9 @@ export default function Aprobacion() {
   const [round, setRound] = useState(0);
   const [vectorizing, setVectorizing] = useState(false);
   const [vector, setVector] = useState(null); // {svgUrl} | {error} | null
+  const [generatingCopy, setGeneratingCopy] = useState(false);
+  const [copies, setCopies] = useState(null); // [{label, text, hashtags}]
+  const [copiedIdx, setCopiedIdx] = useState(null);
 
   // Con 1 sola variante, saltamos el paso "elegir base" (no hay nada que elegir):
   // el usuario ya eligió su diseño en /diseno.
@@ -95,6 +98,36 @@ export default function Aprobacion() {
   const VECTORIZE_ENDPOINT =
     process.env.NEXT_PUBLIC_VECTORIZE_URL ||
     "https://jsfxjqrruwndvzgzqfna.supabase.co/functions/v1/vectorize-helmet";
+
+  async function generateCopy() {
+    setGeneratingCopy(true);
+    setCopies(null);
+    try {
+      const r = await fetch("/api/copy", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          helmetModel: job.helmetModel,
+          brand: job.brand || job.referenceDescription,
+          style: job.style,
+          colors: job.colors,
+          canal: job.canal,
+          product: job.product,
+        }),
+      });
+      const d = await r.json();
+      if (d?.copies?.length) setCopies(d.copies);
+    } catch (e) {
+      setCopies([{ label: "Error", text: "No se pudo generar el copy.", hashtags: "" }]);
+    }
+    setGeneratingCopy(false);
+  }
+
+  function copyToClipboard(text, hashtags, idx) {
+    navigator.clipboard.writeText(`${text}\n\n${hashtags}`);
+    setCopiedIdx(idx);
+    setTimeout(() => setCopiedIdx(null), 2000);
+  }
 
   async function vectorize() {
     if (!approvedRaster) return;
@@ -302,6 +335,46 @@ export default function Aprobacion() {
                     ⬇ Descargar imagen (PNG)
                   </a>
                 )}
+              </div>
+            )}
+
+          {/* ----- Copy para LinkedIn / Instagram ----- */}
+          <div className="mt-5 border-t border-white/10 pt-5">
+            <p className="label-mono mb-2">Copy para redes</p>
+            <p className="mb-3 text-xs text-slate-400">
+              3 versiones listas para LinkedIn e Instagram — técnica, lifestyle y proceso IA.
+            </p>
+            {generatingCopy ? (
+              <div className="flex items-center justify-center gap-3 rounded-xl bg-black/40 px-4 py-4">
+                <div
+                  className="h-6 w-6 rounded-full border-2 border-white/10 animate-spin-slow"
+                  style={{ borderTopColor: step.accent, borderRightColor: step.accent }}
+                />
+                <span className="font-mono text-xs text-sky-300">Generando copies…</span>
+              </div>
+            ) : (
+              <button
+                onClick={generateCopy}
+                className="btn-glow w-full"
+              >
+                ✍️ Generar 3 copies para redes
+              </button>
+            )}
+            {copies && (
+              <div className="mt-4 space-y-3">
+                {copies.map((c, i) => (
+                  <div key={i} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+                    <p className="mb-1 text-[11px] font-semibold uppercase tracking-widest text-sky-400">{c.label}</p>
+                    <p className="mb-2 text-sm text-white leading-relaxed">{c.text}</p>
+                    <p className="mb-3 text-xs text-slate-500">{c.hashtags}</p>
+                    <button
+                      onClick={() => copyToClipboard(c.text, c.hashtags, i)}
+                      className="rounded-lg border border-white/10 bg-white/[0.05] px-3 py-1.5 text-xs text-slate-300 hover:bg-white/10 transition"
+                    >
+                      {copiedIdx === i ? "✓ Copiado" : "Copiar"}
+                    </button>
+                  </div>
+                ))}
               </div>
             )}
           </div>
