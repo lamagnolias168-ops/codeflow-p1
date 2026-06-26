@@ -6,7 +6,10 @@ import { NextResponse } from "next/server";
 // relacionada con lo ya elegido, para profundizar. Devuelve JSON.
 // Sin key → secuencia estática de fallback.
 
-const MODEL = process.env.PROMPT_MODEL || "claude-sonnet-4-6";
+// Entrevista (preguntas) = Haiku por defecto (rápido/barato). Las tareas
+// complejas (instruction, análisis de referencia) usan Sonnet vía sus
+// propias variables (PROMPT_MODEL / VISION_MODEL).
+const MODEL = process.env.INTERVIEW_MODEL || "claude-haiku-4-5";
 
 // Fallback estático (sin ANTHROPIC_API_KEY)
 // Cada opción tiene label (string) y refinements (array de sub-preguntas | null)

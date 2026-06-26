@@ -338,6 +338,8 @@ export default function Aprobacion() {
               </div>
             )}
 
+          </div>
+
           {/* ----- Copy para LinkedIn / Instagram ----- */}
           <div className="mt-5 border-t border-white/10 pt-5">
             <p className="label-mono mb-2">Copy para redes</p>

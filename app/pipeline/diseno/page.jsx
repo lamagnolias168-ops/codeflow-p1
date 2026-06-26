@@ -44,13 +44,16 @@ export default function Diseno() {
     const fullPrompt = extraFeedback
       ? `${job.prompt} | Ajuste solicitado: ${extraFeedback}`
       : job.prompt;
-    const modelBase = resolveModelBaseUrl(job.helmetModel);
+    // Lienzo del image-to-image: si el usuario subió su propia foto de casco
+    // (referenceImage), ESA es la base → el diseño se aplica sobre SU casco real
+    // (forma + ángulo exactos). Si no subió nada, se usa la plantilla del modelo.
+    const canvas = job.referenceImage || resolveModelBaseUrl(job.helmetModel);
     const r = await fetch("/api/generate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         prompt: fullPrompt,
-        baseImage: modelBase, // forma = casco del modelo
+        baseImage: canvas, // forma = la foto subida por el usuario, o la plantilla del modelo
         keepLevel: job.keepLevel,
         count: 1,
         // vectorize se hace al APROBAR, no acá: vectorizar inline (+8s) excede

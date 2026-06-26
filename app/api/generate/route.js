@@ -91,8 +91,9 @@ export async function POST(request) {
         fd.append("image", new Blob([buf], { type: "image/png" }), "base.png");
         fd.append("prompt", finalPrompt);
         fd.append("strength", String(strength));
-        fd.append("model", "recraftv3");
-        fd.append("style", "realistic_image");
+        // Recraft V4 = modelo mas nuevo / mas fotorrealista. V4 NO acepta el
+        // style "realistic_image" de V3, asi que se omite el style a proposito.
+        fd.append("model", "recraftv4");
         fd.append("response_format", "url");
         return fetch(I2I_URL, {
           method: "POST",
